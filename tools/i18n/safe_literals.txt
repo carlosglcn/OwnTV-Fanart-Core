@@ -8546,7 +8546,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	core-idle
 1	regex	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	could not initialize video chain
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	curl-enabled
-1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	current-ao
+2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	current-ao
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	custom
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	cycle
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	decode check: hwdec-current='$hw' height=${h}px direct=${_directRender.value}
@@ -8704,6 +8704,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv-cmd
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv-version
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv: $reason
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv: no audio output with passthrough — retrying with decoded sound
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv: the live .ts answered neither a stream nor a playlist — failing now
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv: the live .ts is a stream that ended early — reopening
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv: the live .ts is an HLS playlist — reopening as .m3u8
@@ -8714,6 +8715,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	network-timeout
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	never
 24	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no ExoPlayer hand-over: this TV has no hardware decoder for ${load.currentVideoCodec} — staying on mpv
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — audio progressing but no video frame after ~${elapsedMs}ms
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — reconnect attempt ${item.liveStallReconnects}/$MAX_LIVE_RECONNECTS
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — reconnect budget exhausted, surfacing error

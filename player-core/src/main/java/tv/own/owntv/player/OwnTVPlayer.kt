@@ -947,7 +947,7 @@ class OwnTVPlayer(
     private fun mpvSpdifValue(): String {
         val p = playbackSettings.value ?: return ""
         val nvidia = android.os.Build.MANUFACTURER.equals("NVIDIA", ignoreCase = true)
-        val ok = nvidia && !isLiveContent && p.mpvPassthrough && !p.dialogueBoost && multichannelAllowed() &&
+        val ok = nvidia && !isLiveContent && !item.noSpdif && p.mpvPassthrough && !p.dialogueBoost && multichannelAllowed() &&
             AudioDynamics.passthroughAllowed(p.audioPassthrough, p.nightMode, p.volumeLevelling)
         return if (ok) "ac3,eac3,dts,dts-hd,truehd" else ""
     }
@@ -2519,6 +2519,12 @@ class OwnTVPlayer(
             android.util.Log.w(TAG, "VOD failed on mpv but audio codec unsafe for ExoPlayer — no fallback")
             return false
         }
+        // glcn: a picture this TV has no hardware decoder for (AV1 on the SHIELD) — ExoPlayer would play the sound
+        // over a black screen. mpv decodes it in software, so it stays there.
+        if (hardwareCannotDecodeCurrent()) {
+            LiveDiagnosticsLog.event("no ExoPlayer hand-over: this TV has no hardware decoder for ${load.currentVideoCodec} — staying on mpv")
+            return false
+        }
         item.triedExoVodFallback = true
         item.exoVodFallback = true
         item.handoverAt = android.os.SystemClock.elapsedRealtime()
@@ -3676,6 +3682,14 @@ class OwnTVPlayer(
                             // same mpv core that has stopped answering.
                             item.triedFrozenReset = true
                             logFrozenState("first", watchdog)
+                            // glcn: no audio output opened and the sound was bitstreamed — the retry decodes it instead.
+                            if (appliedSpdif.orEmpty().isNotEmpty()) {
+                                val ao = readOnMpv { m -> runCatching { m.getPropertyString("current-ao") }.getOrNull() }
+                                if (ao.isNullOrBlank()) {
+                                    item.noSpdif = true
+                                    LiveDiagnosticsLog.event("mpv: no audio output with passthrough — retrying with decoded sound")
+                                }
+                            }
                             android.util.Log.w(TAG, "watchdog — frozen on the first frame for ${watchdog.stillForMs}ms, silent hard-reset + retry")
                             val url = currentUrl
                             val archive = item.archiveThisItem
@@ -6406,6 +6420,8 @@ internal data class ItemState(
     @field:Volatile var triedExoVodFallback: Boolean = false,
     /** glcn: when this item was last handed from one engine to the other (elapsedRealtime), 0 if never. */
     @field:Volatile var handoverAt: Long = 0L,
+    /** glcn: this film's sound is decoded, not bitstreamed — its first open stood still with no audio output. */
+    @field:Volatile var noSpdif: Boolean = false,
     /** A text subtitle picked while an Exo handoff is active: applied after mpv reloads (FILE_LOADED). */
     @field:Volatile var pendingSelectSid: Int? = null,
     /** An external subtitle added while an Exo image-sub handoff was active: attached after mpv reloads. */
