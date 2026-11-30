@@ -8413,6 +8413,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${load.currentVideoCodec} is outside hwdec-codecs
 2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${load.currentWidthPx}x${load.currentHeightPx}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${prefix.trim().trimEnd(':')}: $t
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${sinceHandover}ms
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${width}x$height
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	%.1f
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	%.1f Mbps
@@ -8454,6 +8455,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	EXO
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	Emulator
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	Exo codec gate: audio codec='$codec' → $verdict
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ExoPlayer
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ExoPlayer (4K / HDR / Dolby Vision)
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ExoPlayer (Atmos / TrueHD / DTS-HD to the receiver)
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	FILE_LOADED for generation $gen, now $loadGeneration — ignored
@@ -8605,6 +8607,8 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	fbo=${getPropertyString("fbo-format")} cache=${getPropertyString("demuxer-max-bytes")}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	fflags=$fflags
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ffmpeg-version
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	film end right after an engine hand-over — not going on to the next episode
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	film end · pos ${_position.value}ms of ${_duration.value}ms ·
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	film_buffer refined cache=$bytes bitrate=${bitrate ?: -1} buffer=${userSecs}s
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	first
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	flatten-editions
@@ -8674,7 +8678,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpeg2
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpeg2video
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpeg4
-6	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv
+7	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv $line
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv $why — reopening with tolerant demuxing (discardcorrupt/genpts/ignore_err)
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv (container or codec ExoPlayer reads poorly)
@@ -8708,6 +8712,7 @@
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mute
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	network back — reconnecting the live channel parked on ${_error.value}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	network-timeout
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	never
 24	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — audio progressing but no video frame after ~${elapsedMs}ms
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — reconnect attempt ${item.liveStallReconnects}/$MAX_LIVE_RECONNECTS
@@ -8863,6 +8868,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	xsub
 25	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	yes
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ytdl
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	· since hand-over
 1	technical	player-core/src/main/java/tv/own/owntv/player/PlaybackEngines.kt	DEPRECATION
 1	log	player-core/src/main/java/tv/own/owntv/player/PlaybackEngines.kt	OwnTV-Memory
 1	log	player-core/src/main/java/tv/own/owntv/player/PlaybackEngines.kt	memory poll off

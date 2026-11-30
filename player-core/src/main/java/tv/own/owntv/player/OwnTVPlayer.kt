@@ -574,6 +574,7 @@ class OwnTVPlayer(
         const val SURFACE_HANDOFF_MS = 500L        // shorter release wait on the surface-attach handoff paths
         // ESTIMATED. A settle beat after the mpv core and the surface are both rebuilt from scratch.
         const val CORE_RESET_SETTLE_MS = 500L      // fresh mpv core + recreated surface settle after a hard reset
+        const val HANDOVER_END_DISTRUST_MS = 60_000L // glcn: an "end" this soon after mpv→ExoPlayer is not the episode's
         const val FROZEN_START_MS = 8_000L         // "playing" with the clock stuck where the picture opened
         const val FROZEN_START_PROOF_MS = 2_000L   // this much progress past the first frame proves playback
         const val ARCHIVE_STALL_MS = 10_000L       // an archive "playing" with its clock stuck this long has stalled
@@ -2520,6 +2521,7 @@ class OwnTVPlayer(
         }
         item.triedExoVodFallback = true
         item.exoVodFallback = true
+        item.handoverAt = android.os.SystemClock.elapsedRealtime()
         mpvFailureBeforeFallback = mpvError
         android.util.Log.w(TAG, "VOD terminally failed on mpv ($mpvError) — falling back to ExoPlayer")
         // Resume where mpv got to only if the file actually opened; otherwise _position is stale from the
@@ -2750,6 +2752,18 @@ class OwnTVPlayer(
      * loadUrl is what actually prevents the back-to-back >1080p 0x80001000.
      */
     private fun advanceAfterNaturalEnd() {
+        // glcn: an episode that was just handed from mpv to ExoPlayer (it froze on its first frame) jumped straight to
+        // the next one by itself — the hand-over's end looked like the end of the episode. Within a minute of a
+        // hand-over the "end" is never trusted: the player stops on this episode instead of skipping it.
+        val sinceHandover = if (item.handoverAt > 0L) android.os.SystemClock.elapsedRealtime() - item.handoverAt else Long.MAX_VALUE
+        LiveDiagnosticsLog.event(
+            "film end · pos ${_position.value}ms of ${_duration.value}ms · " +
+                (if (exoActive) "ExoPlayer" else "mpv") + " · since hand-over " + (if (sinceHandover == Long.MAX_VALUE) "never" else "${sinceHandover}ms"),
+        )
+        if (sinceHandover < HANDOVER_END_DISTRUST_MS) {
+            LiveDiagnosticsLog.event("film end right after an engine hand-over — not going on to the next episode")
+            return
+        }
         if (stopAtItemEnd) {
             stopAtItemEnd = false
             _stoppedAtItemEnd.tryEmit(Unit)
@@ -6390,6 +6404,8 @@ internal data class ItemState(
     var midStreamReloads: Int = 0,
     var midStreamReloadAtMs: Long = 0L,
     @field:Volatile var triedExoVodFallback: Boolean = false,
+    /** glcn: when this item was last handed from one engine to the other (elapsedRealtime), 0 if never. */
+    @field:Volatile var handoverAt: Long = 0L,
     /** A text subtitle picked while an Exo handoff is active: applied after mpv reloads (FILE_LOADED). */
     @field:Volatile var pendingSelectSid: Int? = null,
     /** An external subtitle added while an Exo image-sub handoff was active: attached after mpv reloads. */
