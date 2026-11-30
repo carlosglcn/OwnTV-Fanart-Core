@@ -64,6 +64,10 @@ internal class FilmWatchdog {
 
     private var stillSince = 0L
 
+    /** glcn: the clock at the last tick, and how far it has moved forward in all, tick to tick. */
+    private var lastPos = -1L
+    private var moved = 0L
+
     companion object {
         /** Measured on a real panel, a healthy file or archive opens in 1.5–2.1 s. */
         const val OPEN_TIMEOUT_MS = 10_000L
@@ -83,8 +87,17 @@ internal class FilmWatchdog {
             // that froze on its first frame — no sound, the clock stuck at the start and nothing ever
             // reported.
             if (openedAtPos < 0) openedAtPos = t.positionMs
-            if (t.positionMs > openedAtPos + OwnTVPlayer.FROZEN_START_PROOF_MS) return Step.PLAYING
+            // glcn: progress is measured tick to tick, not only against where the picture opened. A resumed episode
+            // opens on the keyframe BEFORE the saved spot (seconds earlier on an Emby recording), so its clock climbs
+            // from below the saved position: it played normally — 23.976 fps, no drops — yet never got 2 s past the
+            // saved spot within 8 s, and was taken for frozen, reset and handed to ExoPlayer (~30 s lost).
+            val delta = if (lastPos < 0) 0L else t.positionMs - lastPos
+            lastPos = t.positionMs
+            if (delta > 0) moved += delta
+            if (moved > OwnTVPlayer.FROZEN_START_PROOF_MS || t.positionMs > openedAtPos + OwnTVPlayer.FROZEN_START_PROOF_MS) return Step.PLAYING
             if (!t.playing || t.buffering) { stillSince = 0L; return Step.WAIT }
+            // The clock moved since the last tick (forward, or back as a seek settles on its keyframe): not frozen.
+            if (delta != 0L) { stillSince = t.now; stillForMs = 0L; return Step.WAIT }
             if (stillSince == 0L) stillSince = t.now
             stillForMs = t.now - stillSince
             if (stillForMs < OwnTVPlayer.FROZEN_START_MS) return Step.WAIT

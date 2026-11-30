@@ -39,6 +39,27 @@ class FilmWatchdogTest {
     }
 
     @Test
+    fun `a resume that opens on an earlier keyframe and plays is not taken for frozen`() = runBlocking {
+        // Saved at 20:00; the picture opens 6 s earlier, on the keyframe, and plays at normal speed.
+        val w = FilmWatchdog()
+        assertEquals(Step.WAIT, w.step(tick(now = 0, heightPx = 1080, positionMs = 1_200_000), bitrate))
+        assertEquals(Step.WAIT, w.step(tick(now = 1_000, heightPx = 1080, positionMs = 1_194_000), bitrate))
+        assertEquals(Step.WAIT, w.step(tick(now = 2_000, heightPx = 1080, positionMs = 1_195_000), bitrate))
+        assertEquals(Step.WAIT, w.step(tick(now = 3_000, heightPx = 1080, positionMs = 1_196_000), bitrate))
+        assertEquals(Step.PLAYING, w.step(tick(now = 4_000, heightPx = 1080, positionMs = 1_197_001), bitrate))
+    }
+
+    @Test
+    fun `a clock that moves now and then is never frozen`() = runBlocking {
+        val w = FilmWatchdog()
+        w.step(tick(now = 0, heightPx = 720, positionMs = 10_000), bitrate)
+        assertEquals(Step.WAIT, w.step(tick(now = 7_000, heightPx = 720, positionMs = 10_500), bitrate))
+        assertEquals(Step.WAIT, w.step(tick(now = 14_000, heightPx = 720, positionMs = 11_000), bitrate))
+        assertEquals(Step.WAIT, w.step(tick(now = 21_000, heightPx = 720, positionMs = 11_000), bitrate))
+        assertEquals(Step.FROZEN_RESET, w.step(tick(now = 22_000, heightPx = 720, positionMs = 11_000), bitrate))
+    }
+
+    @Test
     fun `stuck on the first frame for eight seconds resets, then gives up`() = runBlocking {
         val w = FilmWatchdog()
         assertEquals(Step.WAIT, w.step(tick(now = 1_000, heightPx = 720, positionMs = 5_000), bitrate))
