@@ -7562,10 +7562,12 @@
 1	technical	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	v
 1	log	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	wrong package ${info.packageName}
 2	technical	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	x86_64
+4	technical	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	\0
 1	protocol	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	"
 2	protocol	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	"main"
 1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	$it
 1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	${it.take(300)}
+1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	?
 1	protocol	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	Blocked
 1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	CLOSED BY USER
 1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	CRASH
@@ -7589,14 +7591,25 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	Total time spent in GC
 1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	UNKNOWN ($reason)
 1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	[${stamp.format(java.util.Date(e.timestamp))}] ${reasonName(e.reason)}
+1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	[${stamp.format(java.util.Date(seen))}] ENDED WITHOUT CLOSING ·
+1	preference-key	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	alive
 1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	background
+1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	background (the system reclaims apps out of view: usually normal)
+1	preference-key	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	beat
+1	preference-key	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	crashed
 1	file-path	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	diagnostics
-1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	foreground
+2	preference-key	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	foreground
+1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	foreground (in use: a freeze the system closed, or killed)
+1	preference-key	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	glcn_run_marker
+1	preference-key	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	heap
+1	preference-key	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	history
 1	file-path	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	last_crash.txt
+1	preference-key	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	screen
 1	protocol	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	state=R
 1	protocol	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	tv.own.owntv
 1	protocol	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	waiting to lock
-2	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	yyyy-MM-dd HH:mm:ss
+3	technical	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	yyyy-MM-dd HH:mm:ss
+1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	· last seen on ${p.getString(RUN_SCREEN, null).orEmpty().ifBlank { "?" }} · heap ${p.getInt(RUN_HEAP, 0)} MB
 1	log	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	· pss ${e.pss / 1024} MB · rss ${e.rss / 1024} MB
 2	log	core/src/main/java/tv/own/owntv/core/util/ErrorMessages.kt	Authorization failed
 1	protocol	core/src/main/java/tv/own/owntv/core/util/ErrorMessages.kt	CertPath

@@ -660,7 +660,6 @@
 1	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	name
 1	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	owntv_update_cache
 1	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	tags/$it
-2	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	\0
 1	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})
 1	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	--- live diagnostics leading up to the crash ---
 1	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	· ${if (e.importance <= android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) "foreground" else "background"}

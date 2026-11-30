@@ -41,9 +41,71 @@ object CrashRecorder {
             // Never let the recorder itself be the reason the process dies differently than it would
             // have: whatever happens here, the original handler still gets the original throwable.
             runCatching { write(app, thread, error) }
+            runCatching { runPrefs(app).edit().putBoolean(RUN_CRASHED, true).commit() }
             if (previous != null) previous.uncaughtException(thread, error) else exitProcess(2)
         }
+        beginRun(app)
     }
+
+    // --- glcn: Android 10 and older keep no record of how the app ended --------------------------------------
+    // Each run marks itself alive and leaves a heartbeat (what was on screen, whether the app was in view); a run
+    // that ends without a crash on record and without closing finds that mark still there on the next start.
+
+    /** glcn: what is on screen now ("HOME", "MORE"…), for the heartbeat; set by the app. */
+    @Volatile var screen: () -> String = { "" }
+    /** glcn: whether the app is in view; set by the activity. */
+    @Volatile var foreground = false
+
+    private fun beginRun(context: Context) {
+        if (Build.VERSION.SDK_INT >= 30) return
+        runCatching {
+            val p = runPrefs(context)
+            if (p.getBoolean(RUN_ALIVE, false) && !p.getBoolean(RUN_CRASHED, false)) {
+                val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+                val seen = p.getLong(RUN_BEAT, 0L)
+                val inView = p.getBoolean(RUN_FOREGROUND, false)
+                val entry = "[${stamp.format(java.util.Date(seen))}] ENDED WITHOUT CLOSING · " +
+                    (if (inView) "foreground (in use: a freeze the system closed, or killed)" else "background (the system reclaims apps out of view: usually normal)") +
+                    " · last seen on ${p.getString(RUN_SCREEN, null).orEmpty().ifBlank { "?" }} · heap ${p.getInt(RUN_HEAP, 0)} MB"
+                val history = (listOf(entry) + p.getString(RUN_HISTORY, null).orEmpty().split(RUN_SEP).filter { it.isNotBlank() }).take(RUN_KEEP)
+                p.edit().putString(RUN_HISTORY, history.joinToString(RUN_SEP)).apply()
+            }
+            p.edit().putBoolean(RUN_ALIVE, true).putBoolean(RUN_CRASHED, false).putLong(RUN_BEAT, System.currentTimeMillis()).apply()
+            val handler = android.os.Handler(android.os.Looper.getMainLooper())
+            val tick = object : Runnable {
+                override fun run() {
+                    runCatching {
+                        val rt = Runtime.getRuntime()
+                        p.edit().putLong(RUN_BEAT, System.currentTimeMillis())
+                            .putString(RUN_SCREEN, screen())
+                            .putBoolean(RUN_FOREGROUND, foreground)
+                            .putInt(RUN_HEAP, ((rt.totalMemory() - rt.freeMemory()) / (1024 * 1024)).toInt())
+                            .apply()
+                    }
+                    handler.postDelayed(this, RUN_BEAT_MS)
+                }
+            }
+            handler.postDelayed(tick, RUN_BEAT_MS)
+        }
+    }
+
+    private fun runPrefs(context: Context) = context.getSharedPreferences(RUN_PREFS, Context.MODE_PRIVATE)
+
+    private fun runHistory(context: Context): String? = runCatching {
+        runPrefs(context).getString(RUN_HISTORY, null)?.split(RUN_SEP)?.filter { it.isNotBlank() }?.joinToString("\n")?.takeIf { it.isNotBlank() }
+    }.getOrNull()
+
+    private const val RUN_PREFS = "glcn_run_marker"
+    private const val RUN_ALIVE = "alive"
+    private const val RUN_CRASHED = "crashed"
+    private const val RUN_BEAT = "beat"
+    private const val RUN_SCREEN = "screen"
+    private const val RUN_FOREGROUND = "foreground"
+    private const val RUN_HEAP = "heap"
+    private const val RUN_HISTORY = "history"
+    private val RUN_SEP = 30.toChar().toString()
+    private const val RUN_KEEP = 6
+    private const val RUN_BEAT_MS = 15_000L
 
     /** The recorded crash, or null when the app has never gone down on this device. */
     fun read(context: Context): String? =
@@ -76,7 +138,7 @@ object CrashRecorder {
      * app "just closes" is usually one of the others, and that left no trace at all.
      */
     fun exitReasons(context: Context, max: Int = 6): String? {
-        if (Build.VERSION.SDK_INT < 30) return null
+        if (Build.VERSION.SDK_INT < 30) return runHistory(context)
         return exitReasons30(context, max)
     }
 
