@@ -209,6 +209,7 @@
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	vodExoUrls
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	vodMpvUrls
 1	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	wallpaper
+1	technical	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	yyyy-MM-dd_HHmm
 2	json	core/src/main/java/tv/own/owntv/core/backup/BackupManager.kt	z
 2	empty	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	${Build.MANUFACTURER} ${Build.MODEL}

@@ -66,7 +66,7 @@ class BackupManager(
     }
 
     /**
-     * Writes the chosen [sections] into [folder] as `owntv-backup.own`; returns the file path.
+     * Writes the chosen [sections] into [folder] as `owntv-backup.own` (dated with [dated], glcn); returns the file path.
      *
      * The output is a [BackupContainer]: the same backup JSON this class has always produced, plus
      * the background picture's actual bytes when one is set. Exporting bare `.json` is gone (the
@@ -97,6 +97,12 @@ class BackupManager(
          * download switch never travel this way.
          */
         profileSettings: Boolean = false,
+        /**
+         * glcn: a backup the user saves into a folder of their own gets a dated name
+         * ([datedBackupName]) so several can live side by side. Internal hand-overs (Local sync, the
+         * companion download in the cache) keep the fixed name and keep replacing their one file.
+         */
+        dated: Boolean = false,
     ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
             // Profile scoping: only the ticked profiles' rows and per-profile data enter the file.
@@ -296,7 +302,10 @@ class BackupManager(
                 if (Section.SETTINGS in sections) exportSubtitles(root, pids, linkedSourceIds) else emptyMap()
 
             if (!folder.exists()) folder.mkdirs()
-            val target = File(folder, BACKUP_FILENAME)
+            // glcn: dated when asked, and then never replacing one written the same minute.
+            val stamp = java.util.Date()
+            val target = if (!dated) File(folder, BACKUP_FILENAME)
+            else generateSequence(1) { it + 1 }.map { File(folder, datedBackupName(stamp, it)) }.first { !it.exists() }
             val path = writeAtomically(
                 target,
                 BackupContainer.pack(
@@ -1794,6 +1803,20 @@ class BackupManager(
 
         /** What export writes since v4.2 — a [BackupContainer], not a bare JSON file. */
         const val BACKUP_FILENAME = "owntv-backup.own"
+
+        /**
+         * glcn: the name export actually writes — `owntv-backup-2026-11-30_1738.own`, local time — so
+         * several backups can share a folder and sort by date. Restore never looked at the name (the
+         * picker filters by [RESTORE_EXTENSIONS], the container is told apart by its bytes), so the
+         * original app restores these too. A second backup in the same minute gets `-2`, `-3`… rather
+         * than replacing the first.
+         */
+        fun datedBackupName(now: java.util.Date = java.util.Date(), n: Int = 1): String = buildString {
+            append(BACKUP_FILENAME.substringBeforeLast('.')).append('-')
+            append(java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", java.util.Locale.ROOT).format(now))
+            if (n > 1) append('-').append(n)
+            append('.').append(BACKUP_FILENAME.substringAfterLast('.'))
+        }
 
         /** The pre-4.2 name. Export never produces it any more; restore still accepts such files. */
         const val LEGACY_BACKUP_FILENAME = "owntv-backup.json"
