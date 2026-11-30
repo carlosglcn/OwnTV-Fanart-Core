@@ -1765,6 +1765,24 @@ class OwnTVPlayer(
     /** One property, read off the caller's thread. See [readOnMpv]. */
     private suspend fun readProperty(name: String): String? = readOnMpv { it.getPropertyString(name) }
 
+    /**
+     * glcn: what mpv itself says when the watchdog finds a film "frozen" — whether its clock, audio and cache really
+     * stand still, or only the app's reading does. Goes into the playback report, so the next one says which.
+     */
+    private suspend fun logFrozenState(stage: String, watchdog: FilmWatchdog) {
+        val state = readOnMpv { m ->
+            listOf(
+                "time-pos", "playback-time", "duration", "pause", "core-idle", "paused-for-cache", "eof-reached",
+                "seeking", "audio-codec-name", "current-ao", "audio-out-params/format", "audio-out-params/channel-count",
+                "audio-pts", "avsync", "estimated-vf-fps", "frame-drop-count", "demuxer-cache-duration", "hwdec-current",
+            ).joinToString(" ") { k -> buildString { append(k).append('=').append(runCatching { m.getPropertyString(k) }.getOrNull() ?: '?') } }
+        } ?: "mpv did not answer"
+        LiveDiagnosticsLog.event(
+            "mpv frozen check ($stage) · opened at ${watchdog.openedAtPos}ms · app clock ${_position.value}ms · " +
+                "still ${watchdog.stillForMs}ms · playing=${_isPlaying.value} buffering=${_buffering.value} · $state",
+        )
+    }
+
     private fun updateStreamChips() {
         val w = load.currentWidthPx; val h = load.currentHeightPx
         if (w <= 0 || h <= 0) { _streamChips.value = emptyList(); return }
@@ -3643,6 +3661,7 @@ class OwnTVPlayer(
                             // Nothing else watches this: every other check and the decode check wait on the
                             // same mpv core that has stopped answering.
                             item.triedFrozenReset = true
+                            logFrozenState("first", watchdog)
                             android.util.Log.w(TAG, "watchdog — frozen on the first frame for ${watchdog.stillForMs}ms, silent hard-reset + retry")
                             val url = currentUrl
                             val archive = item.archiveThisItem
@@ -3657,6 +3676,7 @@ class OwnTVPlayer(
                             return@launch
                         }
                         FilmWatchdog.Step.FROZEN_AGAIN -> {
+                            logFrozenState("again", watchdog)
                             // Frozen again after a fresh core: for an archive, the engine that waits for a keyframe.
                             if (item.archiveThisItem && fallbackToExoVod(PlaybackFailure.MpvOpenDecode, mpvStuck = true)) {
                                 android.util.Log.w(TAG, "watchdog — archive froze twice on mpv, handing to ExoPlayer")
