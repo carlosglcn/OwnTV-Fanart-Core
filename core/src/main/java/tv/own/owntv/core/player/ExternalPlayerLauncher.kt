@@ -166,8 +166,17 @@ class ExternalPlayerLauncher(private val context: Context) {
         Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     }
 
-    /** glcn: what a player said when it closed. [finished] = it played to the end. */
-    data class Outcome(val positionMs: Long, val durationMs: Long, val finished: Boolean)
+    /**
+     * glcn: what a player said when it closed. [finished] = it played to the end. [durationMs] is -1 when the player
+     * did not say (VLC, after playing to the end on its own, closes its player first and answers without position or
+     * duration); [elapsedMs] — how long the player was open — then lets the caller judge it against the length it
+     * knows of the item ([finishedWithin]).
+     */
+    data class Outcome(val positionMs: Long, val durationMs: Long, val finished: Boolean, val elapsedMs: Long = 0L) {
+        /** glcn: open for most of [knownDurationMs] and closed without a word on where it stopped: played to the end. */
+        fun finishedWithin(knownDurationMs: Long): Boolean =
+            durationMs <= 0 && positionMs <= 0 && knownDurationMs > 0 && elapsedMs >= knownDurationMs * 9 / 10
+    }
 
     companion object {
         /** glcn: set by the activity — starts an intent for a result; null while there is no activity. */
@@ -183,16 +192,17 @@ class ExternalPlayerLauncher(private val context: Context) {
         fun deliver(data: Intent?) {
             val callback = pending ?: return
             pending = null
-            val extras = data?.extras ?: return
-            val position = longOf(extras, EXTRA_VLC_POSITION) ?: longOf(extras, EXTRA_MX_POSITION) ?: -1L
-            val duration = longOf(extras, EXTRA_VLC_DURATION) ?: longOf(extras, EXTRA_MX_DURATION) ?: -1L
             val elapsed = android.os.SystemClock.elapsedRealtime() - launchedAt
-            val endBy = extras.getString(EXTRA_MX_END_BY)
+            // glcn: an answer with nothing in it (VLC after playing to the end) still goes back, with the time the
+            // player was open: dropped here, an episode watched to its end was never marked as watched.
+            val extras = data?.extras
+            val position = extras?.let { longOf(it, EXTRA_VLC_POSITION) ?: longOf(it, EXTRA_MX_POSITION) } ?: -1L
+            val duration = extras?.let { longOf(it, EXTRA_VLC_DURATION) ?: longOf(it, EXTRA_MX_DURATION) } ?: -1L
+            val endBy = extras?.getString(EXTRA_MX_END_BY)
             val finished = endBy == MX_END_COMPLETION ||
                 (duration > 0 && position >= duration - END_SLACK_MS) ||
                 (duration > 0 && position <= 0 && elapsed >= duration * 9 / 10)
-            if (duration <= 0 && !finished) return
-            runCatching { callback(Outcome(position.coerceAtLeast(0L), duration, finished)) }
+            runCatching { callback(Outcome(position.coerceAtLeast(0L), duration, finished, elapsed)) }
         }
 
         private fun longOf(b: Bundle, key: String): Long? {
