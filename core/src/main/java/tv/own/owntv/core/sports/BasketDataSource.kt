@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * The Spanish Liga ACB and the EuroLeague. Neither is on ESPN, so a small scheduled job
- * (carlosglcn/owntv-sports-data) reads the leagues' own sites and publishes one JSON file per league:
+ * (galcn10/owntv-sports-data) reads the leagues' own sites and publishes one JSON file per league:
  * every match of the season, with the score and the quarter of a live game, and the table.
  * A file is kept for five minutes, so opening a screen costs at most one small download.
  * Every read is defensive: a surprise in the answer gives an empty board, never a crash.
@@ -155,7 +155,7 @@ class BasketDataSource(client: OkHttpClient) {
         const val ACB = "acb"
         const val EUROLEAGUE = "euroleague"
         val SLUGS = setOf(ACB, EUROLEAGUE)
-        private const val BASE = "https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main"
+        private const val BASE = "https://raw.githubusercontent.com/galcn10/owntv-sports-data/main"
         private const val TIMEOUT_SECONDS = 10L
         private const val CACHE_MS = 5 * 60_000L
 
