@@ -3090,6 +3090,11 @@ class OwnTVPlayer(
                         val info = ErrorInfo(reason = raw?.let(PlayerErrors::reasonFor), spec = mediaSpec(), raw = raw)
                         // Persist for More → "Error log" (users can't pull logcat after the fact).
                         PlaybackErrorLog.log(context, if (exoActive) "exoplayer" else "mpv", isLiveContent, info)
+                        // glcn: and beside the file's technical sheet, for the report.
+                        if (!isLiveContent) MediaProbe.note(
+                            currentContentKey,
+                            "failed on ${if (exoActive) "ExoPlayer" else "mpv"}: ${info.reason ?: ""} ${(raw ?: "").take(160)}".trim(),
+                        )
                         info
                     } else null
                 }
@@ -3102,6 +3107,21 @@ class OwnTVPlayer(
 
     /** Play a single item (movie / live channel) — clears any queue. [muted] is used by the live preview.
      *  [userAgent] is the per-source custom UA from source settings; null means use the default. */
+    /**
+     * glcn: read a film's or an episode's header ahead of playing it (see [MediaProbe]) — with the same network,
+     * User-Agent and headers the player would use. [key] is the item's content key ([MediaMeta.contentKey]).
+     */
+    fun probeAhead(key: String, url: String, title: String?, userAgent: String?, httpHeaders: String?) {
+        if (_isPlaying.value) return
+        MediaProbe.request(context, streamingHttp.client, key, url, title, userAgent, StreamHeaders.decode(httpHeaders))
+    }
+
+    /** glcn: the playing item's technical sheet set against this device, for "Report this stream" (empty if unread). */
+    fun currentSheetLines(): List<String> = runCatching {
+        val sheet = currentContentKey?.let { MediaProbe.sheet(it) } ?: return@runCatching emptyList()
+        MediaProbe.verdict(sheet, DeviceMediaMap.snapshot(context))
+    }.getOrDefault(emptyList())
+
     fun play(
         url: String,
         title: String? = null,
@@ -3355,6 +3375,8 @@ class OwnTVPlayer(
     ) {
         // Internal retries keep the current item's notice; a new item must never inherit it.
         if (resetRetries) clearToast()
+        // glcn: a file's header being read ahead (MediaProbe) must not hold a connection while anything plays.
+        MediaProbe.cancelPending()
         abandonedLiveUrl = null
         ensureInit()
         restoreTrimmedCache()

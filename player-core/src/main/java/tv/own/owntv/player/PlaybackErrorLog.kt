@@ -336,6 +336,16 @@ object PlaybackErrorLog {
                 appendLine(it)
                 appendLine()
             }
+            // glcn: what this device can do (decoders, the HDMI chain's sound formats, the screen) and the last files
+            // read before playing, each set against it — the ground for "why did this one not play".
+            runCatching { DeviceMediaMap.reportText(appContext) }.getOrNull()?.takeIf { it.isNotBlank() }?.let {
+                appendLine(it.trimEnd())
+                appendLine()
+            }
+            runCatching { MediaProbe.reportText(appContext) }.getOrNull()?.takeIf { it.isNotBlank() }?.let {
+                appendLine(it.trimEnd())
+                appendLine()
+            }
             read(appContext).forEach { e ->
                 appendLine("[${stamp.format(java.util.Date(e.atMs))}] ${e.kind} · ${e.engine} · ${if (e.live) "live" else "vod"}")
                 e.reason?.let { appendLine("  reason: $it") }

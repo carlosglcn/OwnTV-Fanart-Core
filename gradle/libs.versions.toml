@@ -145,6 +145,8 @@ androidx-media3-exoplayer-hls = { group = "androidx.media3", name = "media3-exop
 androidx-media3-exoplayer-dash = { group = "androidx.media3", name = "media3-exoplayer-dash", version.ref = "media3" }
 androidx-media3-ui = { group = "androidx.media3", name = "media3-ui", version.ref = "media3" }
 androidx-media3-datasource-okhttp = { group = "androidx.media3", name = "media3-datasource-okhttp", version.ref = "media3" }
+# glcn: reads a file's tracks without playing it (MediaProbe) — in 1.11 MetadataRetriever lives in this module of its own.
+androidx-media3-inspector = { group = "androidx.media3", name = "media3-inspector", version.ref = "media3" }
 
 # libmpv player engine
 libmpv = { group = "tv.own.owntv", name = "libmpv", version.ref = "libmpv" }
