@@ -4,7 +4,7 @@ import org.json.JSONObject
 
 /**
  * glcn: the logo of each competition whose scores come without one (ESPN's carry their own): the Spanish and
- * European basketball and handball leagues, MotoGP, Formula 1, cycling, snooker… From carlosglcn/owntv-sports-data
+ * European basketball and handball leagues, MotoGP, Formula 1, cycling, snooker… From galcn10/owntv-sports-data
  * (competitions.json), by the app's league slug. Read at most every twelve hours.
  */
 object CompetitionLogos {
@@ -27,7 +27,7 @@ object CompetitionLogos {
         }.onFailure { readAt = now - REFRESH_MS + RETRY_MS }
     }
 
-    private const val URL = "https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/competitions.json"
+    private const val URL = "https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/competitions.json"
     private const val REFRESH_MS = 12 * 3_600_000L
     private const val RETRY_MS = 10 * 60_000L
 }

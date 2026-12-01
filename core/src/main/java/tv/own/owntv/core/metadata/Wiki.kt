@@ -126,7 +126,7 @@ object Wiki {
     private const val UTF8 = "UTF-8"
     private const val STANDARD = "standard"
     private const val ACTOR_HINT = "actor"
-    private const val USER_AGENT = "OwnTV-Fanart (https://github.com/carlosglcn/OwnTV-Fanart)"
+    private const val USER_AGENT = "OwnTV-Fanart (https://github.com/galcn10/OwnTV-Fanart)"
     private const val TIMEOUT_MS = 8_000
     private const val MIN_EXTRACT = 40
 }

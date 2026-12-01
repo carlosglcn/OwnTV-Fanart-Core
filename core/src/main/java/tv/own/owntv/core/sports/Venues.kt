@@ -7,7 +7,7 @@ import tv.own.owntv.core.sports.model.Sport
 /**
  * glcn: where a match is played, for the feeds that do not say: the home club's arena (basketball and handball
  * leagues, by league and team) and a big tennis tournament's ground (by the tournament's name). From
- * carlosglcn/owntv-sports-data (venues.json). Read at most every twelve hours.
+ * galcn10/owntv-sports-data (venues.json). Read at most every twelve hours.
  */
 object Venues {
     @Volatile private var teams: Map<String, Map<String, String>> = emptyMap()
@@ -51,7 +51,7 @@ object Venues {
         }.onFailure { readAt = now - REFRESH_MS + RETRY_MS }
     }
 
-    private const val URL = "https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/venues.json"
+    private const val URL = "https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/venues.json"
     private const val REFRESH_MS = 12 * 3_600_000L
     private const val RETRY_MS = 10 * 60_000L
 }

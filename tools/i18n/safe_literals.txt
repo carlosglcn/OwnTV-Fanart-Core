@@ -2876,7 +2876,7 @@
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/Wiki.kt	+
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/Wiki.kt	OPTIONAL { ?f wdt:P4947 ?t } OPTIONAL { ?f wdt:P577 ?date } OPTIONAL { ?f rdfs:label ?en FILTER(LANG(?en) = "$EN") }
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/Wiki.kt	OPTIONAL { wd:$qid wdt:P19 ?p } SERVICE wikibase:label { bd:serviceParam wikibase:language "$lang,$EN". } } LIMIT 1
-1	technical	core/src/main/java/tv/own/owntv/core/metadata/Wiki.kt	OwnTV-Fanart (https://github.com/carlosglcn/OwnTV-Fanart)
+1	technical	core/src/main/java/tv/own/owntv/core/metadata/Wiki.kt	OwnTV-Fanart (https://github.com/galcn10/OwnTV-Fanart)
 1	regex	core/src/main/java/tv/own/owntv/core/metadata/Wiki.kt	Q\\d+
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/Wiki.kt	SELECT ?b ?d ?pLabel WHERE { OPTIONAL { wd:$qid wdt:P569 ?b } OPTIONAL { wd:$qid wdt:P570 ?d }
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/Wiki.kt	SELECT ?f ?fLabel ?en ?t (MIN(?date) AS ?d) WHERE { ?f wdt:P161 wd:$qid; wdt:P31 wd:Q11424.
@@ -4417,7 +4417,7 @@
 1	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	home
 1	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	homeStats
 2	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	hs
-1	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main
+1	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	https://raw.githubusercontent.com/galcn10/owntv-sports-data/main
 1	technical	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	https://www.asobal.es
 1	url	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	https://www.eurohandball.com/umbraco/api/livescoreapi/GetLiveScoreMatches/1069
 6	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	id
@@ -4475,7 +4475,7 @@
 2	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	w
 2	json	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	winner
 1	technical	core/src/main/java/tv/own/owntv/core/sports/BasketDataSource.kt	· $label: $captain
-1	json	core/src/main/java/tv/own/owntv/core/sports/CompetitionLogos.kt	https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/competitions.json
+1	json	core/src/main/java/tv/own/owntv/core/sports/CompetitionLogos.kt	https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/competitions.json
 1	json	core/src/main/java/tv/own/owntv/core/sports/CompetitionLogos.kt	leagues
 1	empty	core/src/main/java/tv/own/owntv/core/sports/CompetitionNames.kt	\0
 1	technical	core/src/main/java/tv/own/owntv/core/sports/CompetitionNames.kt	4k
@@ -4543,9 +4543,9 @@
 3	technical	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	gc
 1	json	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	hills-flat
 1	json	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	hills-uphill
-1	url	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/cycling.json
-1	url	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/dakar.json
-1	url	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/wrc.json
+1	url	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/cycling.json
+1	url	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/dakar.json
+1	url	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/wrc.json
 2	technical	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	id
 1	json	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	il lombardia
 1	json	core/src/main/java/tv/own/owntv/core/sports/CyclingSource.kt	itzulia
@@ -5792,12 +5792,12 @@
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	warszawa
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	wien
 1	technical	core/src/main/java/tv/own/owntv/core/sports/TeamNames.kt	women
-1	url	core/src/main/java/tv/own/owntv/core/sports/TennisPhotos.kt	https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/tennis.json
+1	url	core/src/main/java/tv/own/owntv/core/sports/TennisPhotos.kt	https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/tennis.json
 1	json	core/src/main/java/tv/own/owntv/core/sports/TennisPhotos.kt	logo
 1	json	core/src/main/java/tv/own/owntv/core/sports/TennisPhotos.kt	names
 1	json	core/src/main/java/tv/own/owntv/core/sports/TennisPhotos.kt	players
 1	json	core/src/main/java/tv/own/owntv/core/sports/TennisPhotos.kt	tournaments
-1	json	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/venues.json
+1	json	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/venues.json
 1	json	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	names
 1	json	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	teams
 1	json	core/src/main/java/tv/own/owntv/core/sports/Venues.kt	tennis

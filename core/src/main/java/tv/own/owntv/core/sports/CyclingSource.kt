@@ -24,7 +24,7 @@ import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 
 /**
- * glcn: stage races from carlosglcn/owntv-sports-data, all in one shape — road cycling (the UCI WorldTour,
+ * glcn: stage races from galcn10/owntv-sports-data, all in one shape — road cycling (the UCI WorldTour,
  * cycling.json, from procyclingstats.com), the Dakar (dakar.json, its race centre: one race per category, cars and
  * bikes) and the World Rally Championship (wrc.json, from Wikipedia: each rally one entry, its winner once run).
  * Cycling: Every stage of a stage race, and every one-day race, is one entry on the board: the race
@@ -184,9 +184,9 @@ class CyclingSource(client: OkHttpClient) {
         val RALLY = setOf(DAKAR_CARS, DAKAR_BIKES, WRC)
         /** Each Dakar league's category in the race centre. */
         private val DAKAR_CATS = mapOf(DAKAR_CARS to "A", DAKAR_BIKES to "M")
-        private const val URL = "https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/cycling.json"
-        private const val DAKAR_URL = "https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/dakar.json"
-        private const val WRC_URL = "https://raw.githubusercontent.com/carlosglcn/owntv-sports-data/main/wrc.json"
+        private const val URL = "https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/cycling.json"
+        private const val DAKAR_URL = "https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/dakar.json"
+        private const val WRC_URL = "https://raw.githubusercontent.com/galcn10/owntv-sports-data/main/wrc.json"
         private const val TIMEOUT_SECONDS = 10L
         private const val CACHE_MS = 10 * 60_000L
         /** A stage with no result this long after its start is taken as over. */
