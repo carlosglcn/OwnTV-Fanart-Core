@@ -740,6 +740,8 @@ class EpgRepository(
      * a TV for a 10,000-row batch, against microseconds without it. Same SQL as the generated insert.
      */
     private suspend fun writeProgrammes(batch: List<EpgProgrammeEntity>) {
+        // glcn: between the guide's batches, give way while the remote is in use (Calm).
+        tv.own.owntv.core.util.Calm.breathe()
         db.useWriterConnection { connection ->
             connection.immediateTransaction {
                 usePrepared(UPSERT_PROGRAMME_SQL) { statement ->

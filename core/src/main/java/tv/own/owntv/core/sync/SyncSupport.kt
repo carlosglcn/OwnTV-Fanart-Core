@@ -482,6 +482,8 @@ internal class SyncSupport(
             stored: StoredRows,
             adapter: ContentAdapter<T>,
         ): UpsertStats {
+            // glcn: a big list's chunks give way while the remote is in use (Calm), so menus stay smooth.
+            tv.own.owntv.core.util.Calm.breathe()
             val inserts = ArrayList<T>()
             val updates = ArrayList<T>()
             // Stored position → new position of each content update, so [StoredRows.occupied] can follow it.
