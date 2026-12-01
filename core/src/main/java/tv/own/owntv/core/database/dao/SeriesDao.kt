@@ -399,7 +399,7 @@ interface SeriesDao {
         "SELECT e.seriesId AS seriesId, e.id AS episodeId, e.seasonNumber AS season, e.episodeNumber AS episode, " +
             "p.positionMs AS positionMs, p.durationMs AS durationMs FROM playback_progress p " +
             "INNER JOIN episodes e ON e.id = p.itemId WHERE p.profileId = :profileId AND p.mediaType = 'EPISODE' " +
-            "AND e.seriesId IN (:seriesIds) ORDER BY p.updatedAt DESC",
+            "AND e.seriesId IN (:seriesIds) AND " + SEEN_ROW + " ORDER BY p.updatedAt DESC",
     )
     suspend fun lastSeenEpisodes(profileId: Long, seriesIds: List<Long>): List<SeenEpisode>
 
@@ -506,13 +506,20 @@ interface SeriesDao {
 }
 
 /**
+ * glcn: a progress row that says something — watched 10 s or more, or to the end. An episode that was only started
+ * (a few seconds, or one that would not open at all) leaves a row too; taken as "the last one seen" it hid the show
+ * from Keep watching right after an episode was finished.
+ */
+private const val SEEN_ROW = "(p.positionMs >= 10000 OR (p.durationMs > 0 AND p.positionMs >= p.durationMs * 0.95))"
+
+/**
  * glcn: the shows under way for a profile. Each show is judged by the episode seen last: half watched (10 s or more,
  * under 95 %), or finished with a later episode in the list — so a new season brings a finished show back.
  */
 private const val CONTINUE_SERIES =
     "FROM series s INNER JOIN (SELECT e.seriesId AS sid, MAX(p.updatedAt) AS lastAt FROM playback_progress p " +
         "INNER JOIN episodes e ON e.id = p.itemId WHERE p.profileId = :profileId AND p.mediaType = 'EPISODE' " +
-        "GROUP BY e.seriesId) lp ON lp.sid = s.id " +
+        "AND " + SEEN_ROW + " GROUP BY e.seriesId) lp ON lp.sid = s.id " +
         "WHERE s.sourceId IN (:sourceIds) AND EXISTS (SELECT 1 FROM playback_progress p2 " +
         "INNER JOIN episodes e2 ON e2.id = p2.itemId WHERE p2.profileId = :profileId AND p2.mediaType = 'EPISODE' " +
         "AND e2.seriesId = s.id AND p2.updatedAt = lp.lastAt AND (" +
