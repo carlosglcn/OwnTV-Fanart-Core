@@ -1650,9 +1650,11 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ReminderDao.kt	SELECT * FROM programme_reminders WHERE profileId = :profileId ORDER BY startMs ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(SELECT rowid FROM series_fts WHERE series_fts MATCH :ftsQuery)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(e3.seasonNumber = e2.seasonNumber AND e3.episodeNumber > e2.episodeNumber))))))
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(p.positionMs >= 10000 OR (p.durationMs > 0 AND p.positionMs >= p.durationMs * 0.95))
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(p2.durationMs > 0 AND p2.positionMs >= p2.durationMs * 0.95 AND EXISTS (SELECT 1 FROM episodes e3
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(p2.positionMs >= 10000 AND p2.durationMs > 0 AND p2.positionMs < p2.durationMs * 0.95) OR
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	(seasonNumber = :season AND episodeNumber > :episode)) ORDER BY seasonNumber, episodeNumber LIMIT 1
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excluded)) ORDER BY addedAt DESC, id DESC LIMIT :limit
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excluded)) ORDER BY addedAt DESC, sortOrder DESC, id DESC LIMIT :limit
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excluded)) ORDER BY rating DESC, name ASC LIMIT :limit
@@ -1661,7 +1663,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND (qualityRank >= 4 OR categoryId IN (SELECT id FROM categories WHERE sourceId IN (:sourceIds)
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded)) ORDER BY t.trendingRank, t.position LIMIT :limit
-1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND e.seriesId IN (:seriesIds) ORDER BY p.updatedAt DESC
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND e.seriesId IN (:seriesIds) AND
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND e2.seriesId = s.id AND p2.updatedAt = lp.lastAt AND (
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND f.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	AND h.mediaType = 'SERIES' AND s.sourceId IN (:sourceIds) AND (s.categoryId IS NULL OR s.categoryId NOT IN (:excluded))
@@ -1689,6 +1691,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY addedAt DESC, id DESC LIMIT :limit
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY lp.lastAt DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY lp.lastAt DESC LIMIT :limit
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY p.updatedAt DESC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY sortOrder ASC, name ASC, id ASC
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	ORDER BY sortOrder ASC, name ASC, id ASC LIMIT :limit
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/SeriesDao.kt	SELECT * FROM episodes WHERE id = :id
