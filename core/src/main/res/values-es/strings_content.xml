@@ -493,7 +493,7 @@
     <string name="glcn_tv_home_title">Inicio del perfil TV</string>
     <string name="glcn_tv_home_desc">Imagen completa: el programa enfocado llena la pantalla con las filas debajo. Dock: el estilo Dock, solo con TV. Solo para este perfil.</string>
     <string name="glcn_tv_home_full">Imagen completa</string>
-    <string name="glcn_about_fork">OwnTV Fanart es una versión modificada y no oficial de OwnTV, la app creada por ahXN00. Añade el diseño centrado en las imágenes, el fanart de la guía y otros cambios, y la mantiene Carlos (carlosglcn) desde octubre de 2026. Los fallos de esta versión se comunican en su propio GitHub, no al autor original.</string>
+    <string name="glcn_about_fork">OwnTV Fanart es una versión modificada y no oficial de OwnTV, la app creada por ahXN00. Añade el diseño centrado en las imágenes, el fanart de la guía y otros cambios, y la mantiene Carlos (galcn10) desde octubre de 2026. Los fallos de esta versión se comunican en su propio GitHub, no al autor original.</string>
     <string name="glcn_beta_token">Acceso a la beta</string>
     <string name="glcn_beta_token_title">Token de acceso a la beta</string>
     <string name="glcn_beta_token_label">Token</string>
@@ -578,7 +578,7 @@
     <string name="glcn_remote_engine">Cambiar motor (EXO / MPV)</string>
     <string name="glcn_remote_next_audio">Siguiente pista de audio</string>
     <string name="glcn_remote_subtitles">Subtítulos sí / no</string>
-    <string name="glcn_about_license">© 2026 OwnTV (ahXN00) · cambios © 2026 carlosglcn · Licencia GPLv3</string>
+    <string name="glcn_about_license">© 2026 OwnTV (ahXN00) · cambios © 2026 galcn10 · Licencia GPLv3</string>
     <string name="glcn_about_community">Comunidad de OwnTV en Telegram (proyecto original)</string>
     <string name="glcn_about_community_fanart">Comunidad de OwnTV Fanart en Telegram (esta versión)</string>
     <string name="glcn_quick_zap_search">Buscar canal</string>
