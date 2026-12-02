@@ -704,7 +704,6 @@
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpeg4
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpegts
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv live open timed out after ${openingMs}ms on the full probe — retrying with the fast probe
-1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no
 1	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	software-decoded video can't use the direct surface
 2	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	sub-align-x
 2	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	sub-ass-override
