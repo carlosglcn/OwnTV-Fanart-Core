@@ -88,6 +88,8 @@ object MediaProbe {
     }
 
     private const val SETTLE_MS = 1_500L
+    /** A sheet older than this is read again before the player routes by it (a week). */
+    private const val FRESH_MS = 7L * 24 * 60 * 60 * 1000
     private const val PROBE_TIMEOUT_MS = 10_000L
     private const val MEMORY_MAX = 200
     private const val FILE_MAX = 30
@@ -103,8 +105,13 @@ object MediaProbe {
     @Volatile private var loaded = false
     private var appContext: Context? = null
 
-    /** The sheet already read for [key], if any. */
+    /**
+     * The sheet read for [key] within the last [FRESH_MS] — what the player routes by. An older one (the file may
+     * have been replaced on the server since) is not used, and the next settled focus reads it again; until then
+     * the guess from the name stands. The report still lists old sheets ([reportText]).
+     */
     fun sheet(key: String): Sheet? = synchronized(sheets) { sheets[key] }
+        ?.takeIf { System.currentTimeMillis() - it.atMs < FRESH_MS && (it.tracks.isNotEmpty() || it.failure != null) }
 
     /**
      * Read [url]'s header after a short settle, unless it was read already. A newer request replaces an older
@@ -122,7 +129,7 @@ object MediaProbe {
         val app = context.applicationContext
         appContext = app
         ensureLoaded(app)
-        if (sheet(key)?.let { it.failure == null } == true) return
+        if (sheet(key)?.let { it.failure == null && it.tracks.isNotEmpty() } == true) return
         if (pendingKey == key && pending?.isActive == true) return
         if (!url.startsWith("http", ignoreCase = true)) return
         pending?.cancel()
