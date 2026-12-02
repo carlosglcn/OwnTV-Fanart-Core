@@ -305,6 +305,7 @@ class ExoSubtitleEngine(
 
         override fun onTracksChanged(tracks: Tracks) {
             if (reportUndecodableAudio(tracks)) return
+            if (reportUndecodableVideo(tracks)) return
             updateVideoTrackPresence(tracks)
             rebuildAudioTracks(tracks)
             rebuildTextTracks(tracks)
@@ -374,6 +375,29 @@ class ExoSubtitleEngine(
     }
     private var undecodableAudioReported = false
 
+    /**
+     * glcn: the file has video but no decoder on this device can take it at all — AV1 on a SHIELD, say: no
+     * hardware decoder and no software one either. Waiting for the no-frame watchdog and then retrying in
+     * software only left the film on sound with a black screen for good, because there is no software
+     * rung for that codec here. ExoPlayer knows this the moment it reads the tracks, so the film is handed
+     * back at once like any decode failure (mpv, which carries its own software decoders). A track that
+     * only exceeds a decoder's declared limits still counts as playable here, as it does in Media3.
+     */
+    private fun reportUndecodableVideo(tracks: Tracks): Boolean {
+        if (undecodableVideoReported || audioOnly) return false
+        val video = tracks.groups.filter { it.type == C.TRACK_TYPE_VIDEO }
+        if (video.isEmpty() || video.any { g -> (0 until g.length).any { g.isTrackSupported(it, true) } }) return false
+        undecodableVideoReported = true
+        noVideoWatchdog.disarm()
+        val formats = video.flatMap { g -> (0 until g.length).map { g.getTrackFormat(it).codecs ?: g.getTrackFormat(it).sampleMimeType } }
+        android.util.Log.w(TAG, "no video decoder on this device for $formats — handing the film back")
+        callbacks.onError(
+            PlaybackFailure.ExoDecode(PlaybackException.getErrorCodeName(PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED)),
+        )
+        return true
+    }
+    private var undecodableVideoReported = false
+
     /** Build (if needed) and start playback of [url] at [positionMs] on [surface], selecting the image
      *  subtitle identified by [subLang]/[subTypeIndex] (the track the user picked in mpv's list).
      *  [fallback] = engine-fallback playback after a terminal mpv failure: no subtitle is auto-selected
@@ -404,6 +428,7 @@ class ExoSubtitleEngine(
         firstFrameSeen = false
         hasVideoTrack = true
         undecodableAudioReported = false
+        undecodableVideoReported = false
         // The outgoing item's bitrate first (it needs the old player and the old passive count), then a
         // fresh passive count for this one.
         rememberFilmBitrate()
