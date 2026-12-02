@@ -926,7 +926,11 @@ class OwnTVPlayer(
         // glcn: …and a 10-bit picture turned into 8 bits gets the GPU's debanding, so skies and gradients keep no
         // steps (only then: on an 8-bit source it would only soften the picture).
         val tenBitSource = currentMeta.value.contentKey?.let { MediaProbe.sheet(it) }?.video?.let { it.bitDepth >= 10 } == true
-        setPropertyString("deband", if (toEightBit && tenBitSource) "yes" else "no")
+        // glcn: an SD channel drawn by the GPU gets debanding too (a starved bitrate leaves steps in skies and tarmac)
+        // and the RAVU-Lite upscaler. A shader that fails to build only leaves mpv's ordinary scaler in place.
+        val sd = item.sdPicture && !useDirect()
+        setPropertyString("deband", if ((toEightBit && tenBitSource) || sd) "yes" else "no")
+        runCatching { setPropertyString("glsl-shaders", if (sd) SdPicture.shaderPath() ?: "" else "") }
         if (surfaceAttached) setPropertyString("vo", targetVo())
         _directRender.value = targetVo() == "mediacodec_embed"
         applyDeinterlace()
@@ -1250,6 +1254,7 @@ class OwnTVPlayer(
         // glcn: the GPU's 16-bit texture support is read once, off the main and mpv threads, before any
         // picture decoded in software needs it (see applyRenderConfig).
         scope.launch(Dispatchers.Default) { runCatching { DeviceMediaMap.gpuTakes16Bit } }
+        SdPicture.init(context)
         playbackSettings.field { it.hwDecoding }.onEach { on ->
             hwDecoding = on
             if (initialized) mpvAsync { applyRenderConfig() }
@@ -3508,9 +3513,11 @@ class OwnTVPlayer(
             // of the direct surface. On the TCL the direct decoder froze on an archive's first frame in about
             // one open in four and took mpv's core lock with it, so nothing could reset or retry; the
             // copy path never hands the decoder the surface. Archives are ≤1080p, where the copy is cheap.
-            val wantCopy = (isArchive || ((sheetHdr(meta, isLive, isArchive) ?: meta.hdr) && !isLive && !displayShowsHdr())) && !wantSoftware && !glUnsupported && hwDecoding
+            // glcn: an SD live channel opens on the copy path too, so mpv can work on its picture (see [SdPicture]).
+            val sdPicture = isLive && !isArchive && SdPicture.applies(meta.title) && !wantSoftware && !glUnsupported && hwDecoding
+            val wantCopy = (sdPicture || isArchive || ((sheetHdr(meta, isLive, isArchive) ?: meta.hdr) && !isLive && !displayShowsHdr())) && !wantSoftware && !glUnsupported && hwDecoding
             val needReconfig = item.forceSoftwareThisLoad != wantSoftware || item.ccSoftwareOverride ||
-                item.forceCopyThisLoad != wantCopy
+                item.forceCopyThisLoad != wantCopy || item.sdPicture != sdPicture
             // THE reset. Everything a new item must not inherit is in [ItemState]; the values that are not
             // simply cleared are handed to the constructor, so the whole thing stays one statement.
             item = ItemState(
@@ -3520,7 +3527,9 @@ class OwnTVPlayer(
                 forceCopyThisLoad = wantCopy,
                 // Already on the copy rung: the rescue ladder goes on to software, not back to copy.
                 triedCopyRescue = wantCopy,
+                sdPicture = sdPicture,
             )
+            if (sdPicture) LiveDiagnosticsLog.event("SD picture: '${meta.title}' on mpv's own chain — deinterlace, deband, RAVU-Lite")
             sessionExternalSubs.clear() // genuinely new item → its own external-sub session
             applySubtitleDelay(0) // timing never carries onto another item/subtitle
             if (needReconfig) mpvAsync { applyRenderConfig() }
@@ -5543,6 +5552,8 @@ class OwnTVPlayer(
         // Fit's shape is the display size's; Original (1:1) and frame-rate matching keep the stored size.
         _videoAspect.value = displayAspect(w, h, load.displayWidthPx, load.displayHeightPx)
         _videoSize.value = if (w > 0 && h > 0) w to h else null
+        // glcn: a live channel's picture size teaches which channels are SD (see SdPicture).
+        if (isLiveContent && h > 0) SdPicture.seen(currentMeta.value.title, h)
         updateStreamChips()
     }
 
@@ -5976,7 +5987,7 @@ class OwnTVPlayer(
                         "${getPropertyString("video-params/gamma")}/${getPropertyString("video-params/primaries")} " +
                         "out=${getPropertyString("video-out-params/pixelformat") ?: "none"} " +
                         "vo-configured=${getPropertyString("vo-configured")} vf=${getPropertyString("vf") ?: ""} " +
-                        "gpu16=${DeviceMediaMap.gpuTakes16Bit}",
+                        "gpu16=${DeviceMediaMap.gpuTakes16Bit} sd=${item.sdPicture} shaders=${getPropertyString("glsl-shaders") ?: ""}",
                 )
                 // Diagnostics for "video plays like a slideshow": is mpv dropping frames (timing),
                 // is the decoder dropping (too slow), or is the network cache underrunning?
@@ -6540,6 +6551,8 @@ internal data class ItemState(
      *  for the 4K file the direct path cannot open at all. */
     @field:Volatile var forceCopyThisLoad: Boolean = false,
     @field:Volatile var triedCopyRescue: Boolean = false,
+    /** glcn: an SD live channel on mpv's own picture chain — deinterlaced, debanded, upscaled by shader (see [SdPicture]). */
+    @field:Volatile var sdPicture: Boolean = false,
     /** A catch-up that dropped too many frames on the copy path was moved to the direct path: once only. */
     @field:Volatile var triedDirectAfterDrops: Boolean = false,
     /** CEA-608/708 CC text is decoder side data the hardware decoder never surfaces, so the synthetic CC

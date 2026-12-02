@@ -42,11 +42,14 @@ object LiveRouting {
         drmProtected: Boolean,
         panelRefusesSegments: Boolean,
         untrustedCertificate: Boolean = false,
+        /** glcn: an SD channel — mpv deinterlaces, debands and upscales it (see [SdPicture]). A lesson, like the two above. */
+        sdChannel: Boolean = false,
     ): Route {
         val lessonApplies = pin == null && setting.allowsHandover
         val refusing = lessonApplies && panelRefusesSegments
         val untrusted = lessonApplies && untrustedCertificate
-        val onMpv = !drmProtected && (pin ?: (refusing || untrusted || setting.startsOnMpv))
+        val sd = lessonApplies && sdChannel
+        val onMpv = !drmProtected && (pin ?: (refusing || untrusted || sd || setting.startsOnMpv))
         val preference = when {
             drmProtected -> EnginePreference.EXO_ONLY
             setting.allowsHandover -> EnginePreference.firstOn(onMpv)
@@ -59,6 +62,7 @@ object LiveRouting {
             pin != null -> "$engine (pinned)"
             refusing -> "mpv (panel refuses segments)"
             untrusted -> "mpv (untrusted certificate)"
+            sd && !setting.startsOnMpv -> "mpv (SD channel, picture improved)"
             else -> "$engine (setting)"
         }
         return Route(onMpv, preference, why)

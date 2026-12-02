@@ -8378,6 +8378,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	exoplayer
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	exoplayer (drm)
 1	technical	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	mpv
+1	log	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	mpv (SD channel, picture improved)
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	mpv (panel refuses segments)
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	mpv (untrusted certificate)
 2	empty	player-core/src/main/java/tv/own/owntv/player/LiveStreamQuirks.kt	\0
@@ -8595,7 +8596,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	video-sync
 1	technical	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	wait_keyframe=1
 2	technical	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	yes
-18	empty	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	\0
+21	empty	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	\0
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	$STREAM_RECONNECT_OPTIONS,$LIVE_TS_RECONNECT_OPTIONS
 2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	$detail — handing to ExoPlayer
 2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	$detail — reopening on the direct hardware path
@@ -8674,6 +8675,7 @@
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	OwnTV:mpv
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	OwnTVPlayer
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	PlayerBudget: $budget
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	SD picture: '${meta.title}' on mpv's own chain — deinterlace, deband, RAVU-Lite
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	STEREO
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	User-Agent
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	VOD ended mid-stream at ${pos}ms of ${dur}ms — reloading from position ($next/$budget)
@@ -8824,12 +8826,13 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	freeze-frame skipped: bitmap alloc failed ${cw}x$ch
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	freeze-frame skipped: surface=${surface != null} size=${w}x$h sdk=${android.os.Build.VERSION.SDK_INT}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	generic
+2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	glsl-shaders
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	goldfish
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	google vp9
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	google_sdk
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	gpu
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	gpu-context
-1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	gpu16=${DeviceMediaMap.gpuTakes16Bit}
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	gpu16=${DeviceMediaMap.gpuTakes16Bit} sd=${item.sdPicture} shaders=${getPropertyString("glsl-shaders") ?: ""}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	h.264
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	h.265
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	h264
@@ -9238,6 +9241,10 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/ResponseDeadline.kt	owntv-response-deadline
 1	log	player-core/src/main/java/tv/own/owntv/player/ScreenOff.kt	ScreenOff
 1	log	player-core/src/main/java/tv/own/owntv/player/ScreenOff.kt	lockNow failed
+1	regex	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	(^|[^A-Za-z0-9])SD([^A-Za-z0-9]|$)
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	channels
+1	preference-key	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	glcn_sd_picture
+1	file-path	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	shaders/ravu-lite-r3.hook
 1	technical	player-core/src/main/java/tv/own/owntv/player/SdrVariants.kt	#
 2	protocol	player-core/src/main/java/tv/own/owntv/player/SdrVariants.kt	#EXT-X-STREAM-INF:
 1	regex	player-core/src/main/java/tv/own/owntv/player/SdrVariants.kt	(?<![A-Z-])BANDWIDTH=(\\d+)
