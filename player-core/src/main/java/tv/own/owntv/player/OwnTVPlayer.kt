@@ -907,7 +907,12 @@ class OwnTVPlayer(
         // with them gets the 10 bits as they are; one without gets them turned into 8 bits first — before, mpv
         // could not set up its picture at all on such a GPU: sound, black screen. 8-bit pictures pass untouched.
         // The direct surface never runs a filter.
-        setPropertyString("vf", if (!useDirect() && !DeviceMediaMap.gpuTakes16Bit) EIGHT_BIT_ONLY_VF else "")
+        val toEightBit = !useDirect() && !DeviceMediaMap.gpuTakes16Bit
+        setPropertyString("vf", if (toEightBit) EIGHT_BIT_ONLY_VF else "")
+        // glcn: …and a 10-bit picture turned into 8 bits gets the GPU's debanding, so skies and gradients keep no
+        // steps (only then: on an 8-bit source it would only soften the picture).
+        val tenBitSource = currentMeta.value.contentKey?.let { MediaProbe.sheet(it) }?.video?.let { it.bitDepth >= 10 } == true
+        setPropertyString("deband", if (toEightBit && tenBitSource) "yes" else "no")
         if (surfaceAttached) setPropertyString("vo", targetVo())
         _directRender.value = targetVo() == "mediacodec_embed"
         applyDeinterlace()

@@ -165,7 +165,7 @@ object DeviceMediaMap {
     // ---- video ----
 
     private fun readVideo(): List<VideoDecoder> = runCatching {
-        val infos = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder }
+        val infos = decoders()
         VideoFormat.entries.flatMap { f ->
             infos.filter { info -> info.supportedTypes.any { it.equals(f.mime, true) } }.mapNotNull { info ->
                 runCatching {
@@ -187,11 +187,26 @@ object DeviceMediaMap {
         }
     }.getOrDefault(emptyList())
 
+    /**
+     * Every decoder of the device — the full list, not the "regular" one: a SHIELD lists its Dolby Vision decoder
+     * only there, and the regular list made the map say "Dolby Vision: none" on a box that plays it. The
+     * ".secure" twins (protected content only) are left out; each name once.
+     */
+    private fun decoders(): List<MediaCodecInfo> =
+        MediaCodecList(MediaCodecList.ALL_CODECS).codecInfos
+            .filter { !it.isEncoder && !it.name.endsWith(".secure", ignoreCase = true) }
+            .distinctBy { it.name }
+
     private fun isHardware(info: MediaCodecInfo): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) info.isHardwareAccelerated && !info.isSoftwareOnly
         else DecoderNames.isHardware(info.name) ?: false
 
     private fun profileNames(f: VideoFormat, profiles: List<Int>): List<String> = when (f) {
+        // A SHIELD's H.264 decoder has no High 10 (Hi10P): such a file can only be decoded in software.
+        VideoFormat.H264 -> listOfNotNull(
+            "High".takeIf { MediaCodecInfo.CodecProfileLevel.AVCProfileHigh in profiles },
+            "High 10".takeIf { MediaCodecInfo.CodecProfileLevel.AVCProfileHigh10 in profiles },
+        )
         VideoFormat.HEVC -> listOfNotNull(
             "Main".takeIf { MediaCodecInfo.CodecProfileLevel.HEVCProfileMain in profiles },
             "Main 10".takeIf { MediaCodecInfo.CodecProfileLevel.HEVCProfileMain10 in profiles },
@@ -215,9 +230,7 @@ object DeviceMediaMap {
 
     private fun readAudio(context: Context): Triple<List<AudioSupport>, Int, Boolean> {
         val caps = runCatching { AudioCapabilities.getCapabilities(context) }.getOrNull()
-        val decoders = runCatching {
-            MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder }
-        }.getOrDefault(emptyList())
+        val decoders = runCatching { decoders() }.getOrDefault(emptyList())
         val ffmpeg = runCatching { tv.own.owntv.player.ffmpeg.FfmpegLibrary.isAvailable() }.getOrDefault(false)
         val list = AudioFormat.entries.map { f ->
             val base = f.mime.substringBefore(';')

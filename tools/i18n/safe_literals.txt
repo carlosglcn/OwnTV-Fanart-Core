@@ -7875,6 +7875,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	--- this device: screen ---
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	--- this device: sound ---
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	--- this device: video decoders ---
+1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	.secure
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	AV1
 1	compiler	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	DEPRECATION
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	DTS
@@ -7896,6 +7897,8 @@
 2	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	HDR10+
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	HEVC
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	HLG
+1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	High
+1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	High 10
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	MPEG-2
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	MPEG-4 Part 2
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	Main
@@ -8734,6 +8737,7 @@
 2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	current-ao
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	custom
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	cycle
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	deband
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	decode check: hwdec-current='$hw' height=${h}px direct=${_directRender.value}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	decodeGuard
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	decoder failure with no rescue rung left — surfacing decode error
@@ -8904,7 +8908,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	network back — reconnecting the live channel parked on ${_error.value}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	network-timeout
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	never
-24	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no
+26	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no ExoPlayer hand-over: this TV has no hardware decoder for ${load.currentVideoCodec} — staying on mpv
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — audio progressing but no video frame after ~${elapsedMs}ms
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — reconnect attempt ${item.liveStallReconnects}/$MAX_LIVE_RECONNECTS
@@ -9065,7 +9069,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	watchdog: archive loaded but produced no video
 5	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	width
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	xsub
-25	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	yes
+26	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	yes
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ytdl
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	· since hand-over
 1	technical	player-core/src/main/java/tv/own/owntv/player/PlaybackEngines.kt	DEPRECATION

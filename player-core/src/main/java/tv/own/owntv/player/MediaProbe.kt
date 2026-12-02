@@ -284,7 +284,8 @@ object MediaProbe {
         val needs10 = v.bitDepth >= 10 || v.transfer == C.COLOR_TRANSFER_ST2084 || v.transfer == C.COLOR_TRANSFER_HLG
         return map.video.firstOrNull { d ->
             d.format == format && d.hardware && (v.width == 0 || (d.maxWidth >= v.width && d.maxHeight >= v.height)) &&
-                (!needs10 || d.profiles.isEmpty() || d.profiles.any { it.contains("10") || it.contains("HDR") || it.contains("Profile 2") })
+                (!needs10 || (format != DeviceMediaMap.VideoFormat.H264 && d.profiles.isEmpty()) ||
+                    d.profiles.any { it.contains("10") || it.contains("HDR") || it.contains("Profile 2") })
         }
     }
 
