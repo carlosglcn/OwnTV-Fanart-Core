@@ -900,6 +900,20 @@ class OwnTVPlayer(
         return runCatching { MediaProbe.needsSoftwareVideo(sheet, DeviceMediaMap.snapshot(context)) }.getOrDefault(false)
     }
 
+    /** glcn: the engine the file's sheet suits ([MediaProbe.enginePick]) and why; null without a sheet, live, catch-up. */
+    private fun sheetEnginePick(meta: MediaMeta, isLive: Boolean, isArchive: Boolean): Pair<tv.own.owntv.core.player.EngineHint.Pick, String>? {
+        if (isLive || isArchive) return null
+        val sheet = meta.contentKey?.let { MediaProbe.sheet(it) } ?: return null
+        return runCatching { MediaProbe.enginePick(sheet) }.getOrNull()
+    }
+
+    /** glcn: HDR / Dolby Vision from the file's sheet; null when there is none (the name's guess then stands). */
+    private fun sheetHdr(meta: MediaMeta, isLive: Boolean, isArchive: Boolean): Boolean? {
+        if (isLive || isArchive) return null
+        val sheet = meta.contentKey?.let { MediaProbe.sheet(it) } ?: return null
+        return MediaProbe.isHdr(sheet)
+    }
+
     /** Apply vo/hwdec for the current render path (also safe live — mpv reinits decoder/output). */
     private fun MpvCore.applyRenderConfig() {
         setPropertyString("hwdec", targetHwdec())
@@ -3494,7 +3508,7 @@ class OwnTVPlayer(
             // of the direct surface. On the TCL the direct decoder froze on an archive's first frame in about
             // one open in four and took mpv's core lock with it, so nothing could reset or retry; the
             // copy path never hands the decoder the surface. Archives are ≤1080p, where the copy is cheap.
-            val wantCopy = (isArchive || (meta.hdr && !isLive && !displayShowsHdr())) && !wantSoftware && !glUnsupported && hwDecoding
+            val wantCopy = (isArchive || ((sheetHdr(meta, isLive, isArchive) ?: meta.hdr) && !isLive && !displayShowsHdr())) && !wantSoftware && !glUnsupported && hwDecoding
             val needReconfig = item.forceSoftwareThisLoad != wantSoftware || item.ccSoftwareOverride ||
                 item.forceCopyThisLoad != wantCopy
             // THE reset. Everything a new item must not inherit is in [ItemState]; the values that are not
@@ -3566,7 +3580,9 @@ class OwnTVPlayer(
         val vodEngine = vodEngineOverride ?: vodEngine
         // glcn: under an "…first" setting the file itself may pick the engine it suits (EngineHint) — the other
         // engine stays the automatic fallback. Never over an "…only" setting, a pin, DRM or catch-up.
-        val pick = meta.enginePick?.takeIf { vodEngine.allowsHandover && !isLive && !isArchive }
+        // glcn: the file's sheet (what it really holds) outranks the guess from its name, under the same rules.
+        val sheetPick = sheetEnginePick(meta, isLive, isArchive)
+        val pick = (sheetPick?.first ?: meta.enginePick)?.takeIf { vodEngine.allowsHandover && !isLive && !isArchive }
         val fileHint: Boolean? = when (pick) {
             tv.own.owntv.core.player.EngineHint.Pick.EXO -> true
             tv.own.owntv.core.player.EngineHint.Pick.EXO_FOR_SOUND -> if (receiverTakesLosslessSurround()) true else null
@@ -3575,7 +3591,8 @@ class OwnTVPlayer(
         }
         // glcn: an HDR film on a TV that cannot show HDR goes to mpv, whose GL path tone-maps it to SDR (colours
         // right, not washed out) — unless the person pinned an engine or the file is DRM-protected.
-        val toneMap = meta.hdr && !isLive && !isArchive && !drmProtected && !displayShowsHdr()
+        val fileHdr = sheetHdr(meta, isLive, isArchive) ?: meta.hdr
+        val toneMap = fileHdr && !isLive && !isArchive && !drmProtected && !displayShowsHdr()
         // glcn: the file's own technical sheet, read before it played (MediaProbe), outranks the guess from its
         // name: a picture no hardware decoder of this device takes (AV1 on a SHIELD) can only be decoded in
         // software, which mpv does — so it starts there, already in software, instead of failing on ExoPlayer
@@ -3586,14 +3603,19 @@ class OwnTVPlayer(
         }
         val startOnExo = if (drmProtected) true else pinnedToExo ?: (if (sheetSoftware) false else null) ?: (if (toneMap) false else null) ?: fileHint ?: !vodEngine.startsOnMpv
         // glcn: a 4K / HDR / Dolby Vision film is about to take a lot of memory at once — the app frees its extras first.
-        if (!isLive && !isArchive && (meta.hdr || pick == tv.own.owntv.core.player.EngineHint.Pick.EXO)) HeavyPlayback.starting() else HeavyPlayback.ordinary()
+        if (!isLive && !isArchive && (fileHdr || pick == tv.own.owntv.core.player.EngineHint.Pick.EXO)) HeavyPlayback.starting() else HeavyPlayback.ordinary()
         if (!sheetSoftware && pinnedToExo == null && !drmProtected && fileHint != null && fileHint != !vodEngine.startsOnMpv) {
-            val why = when (pick) {
-                tv.own.owntv.core.player.EngineHint.Pick.EXO_FOR_SOUND -> "ExoPlayer (Atmos / TrueHD / DTS-HD to the receiver)"
-                tv.own.owntv.core.player.EngineHint.Pick.MPV -> "mpv (container or codec ExoPlayer reads poorly)"
-                else -> "ExoPlayer (4K / HDR / Dolby Vision)"
+            if (sheetPick != null) {
+                val engine = if (fileHint) "ExoPlayer" else "mpv"
+                LiveDiagnosticsLog.event("engine chosen by the file's sheet: $engine (${sheetPick.second})")
+            } else {
+                val why = when (pick) {
+                    tv.own.owntv.core.player.EngineHint.Pick.EXO_FOR_SOUND -> "ExoPlayer (Atmos / TrueHD / DTS-HD to the receiver)"
+                    tv.own.owntv.core.player.EngineHint.Pick.MPV -> "mpv (container or codec ExoPlayer reads poorly)"
+                    else -> "ExoPlayer (4K / HDR / Dolby Vision)"
+                }
+                LiveDiagnosticsLog.event("engine chosen by the file's name: $why")
             }
-            LiveDiagnosticsLog.event("engine chosen by the file: $why")
         }
         // A pin that contradicts an "only" setting re-opens the handover for this one item: the user
         // named an engine for it *against* the global rule, so locking that item to the engine they

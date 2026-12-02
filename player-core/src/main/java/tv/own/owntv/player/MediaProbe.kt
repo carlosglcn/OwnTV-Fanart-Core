@@ -244,6 +244,7 @@ object MediaProbe {
             return@buildList
         }
         sheet.video?.let { v -> add("video: ${describe(v)} → ${videoRoute(v, map)}") } ?: add("video: none")
+        enginePick(sheet)?.let { (p, why) -> add("engine: ${if (p == tv.own.owntv.core.player.EngineHint.Pick.MPV) "mpv" else "ExoPlayer"} — $why") }
         sheet.audio.forEachIndexed { i, a -> add("sound ${i + 1}: ${describe(a)} → ${audioRoute(a, map)}") }
         if (sheet.text.isNotEmpty()) add("subtitles: " + sheet.text.joinToString(", ") { t -> listOfNotNull(subtitleName(t.mime), t.language).joinToString(" ") })
     }
@@ -300,6 +301,49 @@ object MediaProbe {
         if (v.mime == MimeTypes.VIDEO_DOLBY_VISION || v.dvProfile != null) return false
         if (DeviceMediaMap.VideoFormat.entries.none { it.mime.equals(v.mime, true) }) return false
         return hardwareFor(v, map) == null
+    }
+
+    /** glcn: the picture is HDR (PQ / HLG) or Dolby Vision — from the file itself; null when the sheet has no picture. */
+    fun isHdr(sheet: Sheet): Boolean? {
+        val v = sheet.video ?: return null
+        return v.mime == MimeTypes.VIDEO_DOLBY_VISION || v.dvProfile != null ||
+            v.transfer == C.COLOR_TRANSFER_ST2084 || v.transfer == C.COLOR_TRANSFER_HLG
+    }
+
+    /**
+     * glcn: the engine this file suits, from what it really holds — the same policy as the guess from its name
+     * ([tv.own.owntv.core.player.EngineHint]), on facts:
+     *
+     * - mpv when ExoPlayer's own readers could not open the file's header (an unrecognised or malformed
+     *   container), or its picture is VC-1 or MPEG-4 Part 2 (Xvid / DivX), which ExoPlayer reads poorly, or it
+     *   carries styled subtitles (ASS / SSA) mpv draws as made — never for Dolby Vision, which only ExoPlayer shows;
+     * - ExoPlayer for Dolby Vision, 4K and HDR (the device's own video path);
+     * - ExoPlayer for Atmos / TrueHD / DTS-HD sound when the receiver takes it undecoded (checked by the player);
+     * - null — no opinion — otherwise, and whenever the header was not read for another reason (network, time).
+     *
+     * A picture no hardware decoder takes goes to mpv in software separately ([needsSoftwareVideo]).
+     * The second value says why, for the report.
+     */
+    fun enginePick(sheet: Sheet): Pair<tv.own.owntv.core.player.EngineHint.Pick, String>? {
+        val mpv = tv.own.owntv.core.player.EngineHint.Pick.MPV
+        val exo = tv.own.owntv.core.player.EngineHint.Pick.EXO
+        val exoForSound = tv.own.owntv.core.player.EngineHint.Pick.EXO_FOR_SOUND
+        sheet.failure?.let { f ->
+            return if (sheet.tracks.isEmpty() && (f.startsWith("UnrecognizedInputFormatException") || f.startsWith("ParserException"))) {
+                mpv to "ExoPlayer's readers cannot open this file"
+            } else null
+        }
+        val v = sheet.video
+        val dolbyVision = v != null && (v.mime == MimeTypes.VIDEO_DOLBY_VISION || v.dvProfile != null)
+        if (dolbyVision) return exo to "Dolby Vision"
+        if (v?.mime == MimeTypes.VIDEO_VC1 || v?.mime == MimeTypes.VIDEO_MP4V) return mpv to "${codecName(v.mime, v.codecs)} picture"
+        if (sheet.text.any { it.mime == MimeTypes.TEXT_SSA }) return mpv to "styled subtitles (ASS/SSA)"
+        if (v != null && (v.width >= 3800 || v.height >= 2100)) return exo to "4K picture"
+        if (isHdr(sheet) == true) return exo to "HDR picture"
+        if (sheet.audio.any { it.mime == MimeTypes.AUDIO_TRUEHD || it.mime == MimeTypes.AUDIO_E_AC3_JOC || it.mime == MimeTypes.AUDIO_DTS_HD || it.mime == MimeTypes.AUDIO_DTS_X }) {
+            return exoForSound to "lossless / Atmos sound"
+        }
+        return null
     }
 
     private fun videoRoute(v: Track, map: DeviceMediaMap.Snapshot): String {
