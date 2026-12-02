@@ -890,9 +890,24 @@ class OwnTVPlayer(
 
     private fun displayShowsHdr(): Boolean = displayHdr
 
+    /**
+     * glcn: the file's technical sheet (read ahead, [MediaProbe]) says no hardware decoder of this device takes its
+     * picture — it can only be decoded in software. False when there is no sheet, for live and catch-up.
+     */
+    private fun sheetNeedsSoftwareVideo(meta: MediaMeta, isLive: Boolean, isArchive: Boolean): Boolean {
+        if (isLive || isArchive || glUnsupported) return false
+        val sheet = meta.contentKey?.let { MediaProbe.sheet(it) } ?: return false
+        return runCatching { MediaProbe.needsSoftwareVideo(sheet, DeviceMediaMap.snapshot(context)) }.getOrDefault(false)
+    }
+
     /** Apply vo/hwdec for the current render path (also safe live — mpv reinits decoder/output). */
     private fun MpvCore.applyRenderConfig() {
         setPropertyString("hwdec", targetHwdec())
+        // glcn: a picture mpv draws itself (software decode, copy rung) at 10 bits needs 16-bit textures. A GPU
+        // with them gets the 10 bits as they are; one without gets them turned into 8 bits first — before, mpv
+        // could not set up its picture at all on such a GPU: sound, black screen. 8-bit pictures pass untouched.
+        // The direct surface never runs a filter.
+        setPropertyString("vf", if (!useDirect() && !DeviceMediaMap.gpuTakes16Bit) EIGHT_BIT_ONLY_VF else "")
         if (surfaceAttached) setPropertyString("vo", targetVo())
         _directRender.value = targetVo() == "mediacodec_embed"
         applyDeinterlace()
@@ -1213,6 +1228,9 @@ class OwnTVPlayer(
     private val playbackSettings = PlaybackSettings.of(settings)
 
     init {
+        // glcn: the GPU's 16-bit texture support is read once, off the main and mpv threads, before any
+        // picture decoded in software needs it (see applyRenderConfig).
+        scope.launch(Dispatchers.Default) { runCatching { DeviceMediaMap.gpuTakes16Bit } }
         playbackSettings.field { it.hwDecoding }.onEach { on ->
             hwDecoding = on
             if (initialized) mpvAsync { applyRenderConfig() }
@@ -2597,7 +2615,8 @@ class OwnTVPlayer(
         // software). "ExoPlayer couldn't decode this in hardware" says nothing about mpv's hardware
         // path: the two negotiate MediaCodec differently, which is the whole reason both engines
         // exist. Carrying Exo's software verdict over would skip the rung most likely to work.
-        item.forceSoftwareThisLoad = false
+        // glcn: …unless the file's sheet already says no hardware decoder here takes its picture.
+        item.forceSoftwareThisLoad = sheetNeedsSoftwareVideo(currentMetaSnapshot(), isLive = false, isArchive = false)
         item.triedCopyRescue = false
         deactivateExo()
         _buffering.value = true
@@ -3463,7 +3482,8 @@ class OwnTVPlayer(
             // hardware-decoding setting. (Software renders via GL, broken on the emulator, so skip it there.)
             val wantSoftware = !glUnsupported && (
                 (isArchive && LiveStreamQuirks.archiveNeedsSoftware(url)) ||
-                    (isLive && LiveStreamQuirks.needsSoftware(url))
+                    (isLive && LiveStreamQuirks.needsSoftware(url)) ||
+                    sheetNeedsSoftwareVideo(meta, isLive, isArchive)
                 )
             // A catch-up archive opens on the copy path — hardware decode, frames drawn through GL — instead
             // of the direct surface. On the TCL the direct decoder froze on an archive's first frame in about
@@ -3551,10 +3571,18 @@ class OwnTVPlayer(
         // glcn: an HDR film on a TV that cannot show HDR goes to mpv, whose GL path tone-maps it to SDR (colours
         // right, not washed out) — unless the person pinned an engine or the file is DRM-protected.
         val toneMap = meta.hdr && !isLive && !isArchive && !drmProtected && !displayShowsHdr()
-        val startOnExo = if (drmProtected) true else pinnedToExo ?: (if (toneMap) false else null) ?: fileHint ?: !vodEngine.startsOnMpv
+        // glcn: the file's own technical sheet, read before it played (MediaProbe), outranks the guess from its
+        // name: a picture no hardware decoder of this device takes (AV1 on a SHIELD) can only be decoded in
+        // software, which mpv does — so it starts there, already in software, instead of failing on ExoPlayer
+        // and on mpv's hardware rung first. Below DRM and a pin the person made.
+        val sheetSoftware = sheetNeedsSoftwareVideo(meta, isLive, isArchive)
+        if (sheetSoftware && pinnedToExo == null && !drmProtected) {
+            LiveDiagnosticsLog.event("engine chosen by the file's sheet: mpv in software (no hardware decoder here takes its picture)")
+        }
+        val startOnExo = if (drmProtected) true else pinnedToExo ?: (if (sheetSoftware) false else null) ?: (if (toneMap) false else null) ?: fileHint ?: !vodEngine.startsOnMpv
         // glcn: a 4K / HDR / Dolby Vision film is about to take a lot of memory at once — the app frees its extras first.
         if (!isLive && !isArchive && (meta.hdr || pick == tv.own.owntv.core.player.EngineHint.Pick.EXO)) HeavyPlayback.starting() else HeavyPlayback.ordinary()
-        if (pinnedToExo == null && !drmProtected && fileHint != null && fileHint != !vodEngine.startsOnMpv) {
+        if (!sheetSoftware && pinnedToExo == null && !drmProtected && fileHint != null && fileHint != !vodEngine.startsOnMpv) {
             val why = when (pick) {
                 tv.own.owntv.core.player.EngineHint.Pick.EXO_FOR_SOUND -> "ExoPlayer (Atmos / TrueHD / DTS-HD to the receiver)"
                 tv.own.owntv.core.player.EngineHint.Pick.MPV -> "mpv (container or codec ExoPlayer reads poorly)"
@@ -5912,6 +5940,17 @@ class OwnTVPlayer(
                     "mpv decode check: hwdec-current='$hw' codec=$codec size=${w}x$h fps=$fps vo=$vo " +
                         "direct=${_directRender.value} archive=${item.archiveThisItem}",
                 )
+                // glcn: what reaches the screen — the decoded picture's format and colour, whether the video output
+                // is set up at all and in what format it draws. A black screen with sound reads here as
+                // "vo-configured=no" or an empty output format.
+                LiveDiagnosticsLog.event(
+                    "mpv picture: in=${getPropertyString("video-params/pixelformat")}" +
+                        "/${getPropertyString("video-params/hw-pixelformat") ?: "-"} " +
+                        "${getPropertyString("video-params/gamma")}/${getPropertyString("video-params/primaries")} " +
+                        "out=${getPropertyString("video-out-params/pixelformat") ?: "none"} " +
+                        "vo-configured=${getPropertyString("vo-configured")} vf=${getPropertyString("vf") ?: ""} " +
+                        "gpu16=${DeviceMediaMap.gpuTakes16Bit}",
+                )
                 // Diagnostics for "video plays like a slideshow": is mpv dropping frames (timing),
                 // is the decoder dropping (too slow), or is the network cache underrunning?
                 android.util.Log.i(
@@ -6483,3 +6522,9 @@ internal data class ItemState(
 
 /** glcn: chapters read at most — a broken file can claim thousands. */
 private const val MAX_CHAPTERS = 200
+
+/**
+ * glcn: mpv video filter for a GPU without 16-bit textures — keeps 8-bit pictures as they are and turns
+ * anything else (10 / 12 bits) into 8-bit 4:2:0, which every GLES GPU draws.
+ */
+private const val EIGHT_BIT_ONLY_VF = "lavfi=[format=pix_fmts=nv12|yuv420p|yuvj420p|nv21|yuv422p|yuv444p]"

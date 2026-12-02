@@ -7864,12 +7864,14 @@
 1	protocol	player-core/src/main/java/tv/own/owntv/player/DecoderNames.kt	omx.ffmpeg.
 1	protocol	player-core/src/main/java/tv/own/owntv/player/DecoderNames.kt	omx.google.
 1	empty	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	\0
+1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	$gpuName · 16-bit textures: $textures
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	${a.format.label}: ${if (ways.isEmpty()) "no way to play" else ways.joinToString(" · ")}
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	${f.label}: ${d.name} ($kind) · up to ${d.maxWidth}×${d.maxHeight}${if (extra.isNotEmpty()) " · $extra" else ""}
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	${f.label}: none
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	${sc.width}×${sc.height} · HDR: ${sc.hdr.ifEmpty { listOf("none") }.joinToString(", ")}
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	%.3f
 4	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	,
+1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	--- this device: GPU ---
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	--- this device: screen ---
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	--- this device: sound ---
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	--- this device: video decoders ---
@@ -7886,6 +7888,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	Dolby TrueHD / Atmos
 2	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	Dolby Vision
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	FFmpeg
+1	technical	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	GL_EXT_texture_norm16
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	H.264
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	HDMI chain takes PCM up to ${s.pcmChannels} channels · FFmpeg decoder ${if (s.ffmpegAvailable) "present" else "absent"}
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	HDR
@@ -7915,11 +7918,13 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	device decoder $it
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	hardware
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	no way to play
+1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	no — 10-bit pictures decoded in software are turned into 8 bits
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	none
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	passthrough
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	present
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	software
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	type $it
+1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	unknown
 1	mime	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	video/av01
 1	mime	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	video/avc
 1	mime	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	video/dolby-vision
@@ -7928,6 +7933,7 @@
 1	mime	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	video/mpeg2
 1	mime	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	video/wvc1
 1	mime	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	video/x-vnd.on2.vp9
+1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	yes — 10-bit pictures decoded in software reach the screen as they are
 2	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	·
 1	log	player-core/src/main/java/tv/own/owntv/player/DeviceMediaMap.kt	· $extra
 1	log	player-core/src/main/java/tv/own/owntv/player/ExoAudioGate.kt	OwnTV-FfmpegAudio
@@ -8414,7 +8420,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	tune '${channel.name}' while the app is hidden — it opens on return
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveTuneController.kt	user chose compatibility mode
 1	log	player-core/src/main/java/tv/own/owntv/player/LogRepeats.kt	(repeated ×$held more)
-7	empty	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	\0
+8	empty	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	\0
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	$channels → ${map.pcmChannels} ch (downmixed: the HDMI chain takes no more)
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	$it
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	${cause.javaClass.simpleName}: ${cause.message ?: ""}
@@ -8427,6 +8433,8 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	(the screen reports no HDR10: tone-mapped)
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	(the screen reports no HLG)
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	,
+1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	, drawn at ${v.bitDepth} bits
+1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	, turned into 8 bits to be drawn (the GPU has no 16-bit textures)
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	--- files read before playing (most recent) ---
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	10
 2	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	?
@@ -8445,7 +8453,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	Dolby TrueHD
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	Dolby Vision
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	Dolby Vision (${codecs ?: "?"})
-1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	Dolby Vision decoder ${dvDecoders.first { dv in it.dvProfiles }.name}${if (screenDv) "" else " (the screen reports no Dolby Vision)"}
+1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	Dolby Vision decoder ${hw.name}${if (screenDv) "" else " (the screen reports no Dolby Vision)"}
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	FFmpeg
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	FLAC
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	H.264
@@ -8482,10 +8490,10 @@
 2	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	duration
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	dvh
 2	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	failure
-1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	format not in the device's list (${mime ?: "unknown"}): software only
+1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	format not in the device's list (${v.mime ?: "unknown"}): software only
 2	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	fps
 2	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	h
-1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	hardware decoder ${fits.first().name}$hdrLine
+1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	hardware decoder ${hw.name}$hdrLine
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	header: not read — ${sheet.failure}
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	http
 2	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	key
@@ -8497,9 +8505,9 @@
 2	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	mime
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	no Dolby Vision decoder for this profile
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	no answer in ${PROBE_TIMEOUT_MS / 1000} s
-1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	no decoder for DV profile $dv here: plays its HDR10 base layer
+1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	no decoder for DV profile $dv here: plays its HDR10 base layer on ${hw.name}
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	no decoder for DV profile 5 here: it has no HDR10 layer, colours come out wrong unless converted
-1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	no hardware decoder takes it: software decoding (mpv)$hdrLine
+1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	no hardware decoder takes it: decoded in software by mpv from the start$tenBit$hdrLine
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	no way here: neither the HDMI chain nor a decoder of this device or of ExoPlayer takes it (mpv decodes it)
 1	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	not read before playing
 2	log	player-core/src/main/java/tv/own/owntv/player/MediaProbe.kt	notes
@@ -8572,7 +8580,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	video-sync
 1	technical	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	wait_keyframe=1
 2	technical	player-core/src/main/java/tv/own/owntv/player/MpvLoadOptions.kt	yes
-16	empty	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	\0
+18	empty	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	\0
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	$STREAM_RECONNECT_OPTIONS,$LIVE_TS_RECONNECT_OPTIONS
 2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	$detail — handing to ExoPlayer
 2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	$detail — reopening on the direct hardware path
@@ -8584,6 +8592,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${at - l.loadStartTime}ms
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${d.refreshRate}Hz@modeId=${d.mode?.modeId}
 1	file-path	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${font.name.lowercase(Locale.US)}.ttf
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${getPropertyString("video-params/gamma")}/${getPropertyString("video-params/primaries")}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${h}p
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${load.currentVideoCodec} is outside hwdec-codecs
 2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	${load.currentWidthPx}x${load.currentHeightPx}
@@ -8598,9 +8607,10 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	+nobuffer+genpts
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	+nobuffer+genpts+discardcorrupt
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	,
-1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	-
+2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	-
 1	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	.m3u8
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	.ts
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	/${getPropertyString("video-params/hw-pixelformat") ?: "-"}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	/sdk_
 3	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	0
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	10
@@ -8762,6 +8772,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	emb:${sub.typeIndex}:${sub.lang ?: ""}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	emb:${t.typeIndex}:${t.lang ?: ""}
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	emulator
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	engine chosen by the file's sheet: mpv in software (no hardware decoder here takes its picture)
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	engine chosen by the file: $why
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	eof
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	eof-reached
@@ -8801,6 +8812,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	google_sdk
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	gpu
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	gpu-context
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	gpu16=${DeviceMediaMap.gpuTakes16Bit}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	h.264
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	h.265
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	h264
@@ -8825,6 +8837,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	idle
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	invalid video timestamp|non-monotonic|desynchroni
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	keepaspect
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	lavfi=[format=pix_fmts=nv12|yuv420p|yuvj420p|nv21|yuv422p|yuv444p]
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	level=$level $safe
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	live died mid-play — reconnect attempt ${item.liveStallReconnects}/$MAX_LIVE_RECONNECTS
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	live died mid-play — reconnect budget exhausted after $MAX_LIVE_RECONNECTS attempts, surfacing error
@@ -8871,6 +8884,7 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv live open timed out after ${openingMs}ms — surfacing error
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv live: network back — reconnecting
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv load waits for a fresh surface (previous item ${lastVideoHeightPx}p)
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv picture: in=${getPropertyString("video-params/pixelformat")}
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv play after ${(now - pausedAt) / 1000}s paused — back to the live edge
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv ready: ${getPropertyString("mpv-version")} ffmpeg=${getPropertyString("ffmpeg-version")}
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	mpv reported ${load.brokenPtsHits} broken video timestamps — switching to free-running video timing
@@ -8895,12 +8909,13 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — audio progressing but no video frame after ~${elapsedMs}ms
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — reconnect attempt ${item.liveStallReconnects}/$MAX_LIVE_RECONNECTS
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	no-video (mpv, Live) — reconnect budget exhausted, surfacing error
-3	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	none
+4	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	none
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	nonref
 5	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	null
 3	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	off
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	on
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	on2 vp8
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	out=${getPropertyString("video-out-params/pixelformat") ?: "none"}
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	output audio delay: $ms ms, engine total ${_audioDelayMs.value + ms} ms
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	owntv-mpv-destroy
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	panel answered HTTP 458; this panel is now opened one stream at a time
@@ -8992,6 +9007,7 @@
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vc1
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vd-lavc-fast
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vd-lavc-skiploopfilter
+2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vf
 4	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vid
 3	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-aspect-override
@@ -8999,9 +9015,12 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-bitrate=${getPropertyString("video-bitrate")}
 5	protocol	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-codec
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-frame-info/interlaced
-1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-params/gamma
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-out-params/pixelformat
+2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-params/gamma
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-params/h
-1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-params/pixelformat
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-params/hw-pixelformat
+2	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-params/pixelformat
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-params/primaries
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-params/w
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-sync
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video-sync=${getPropertyString("video-sync")}
@@ -9015,6 +9034,8 @@
 1	mime	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video/x-vnd.on2.vp8
 1	mime	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	video/x-vnd.on2.vp9
 12	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo-configured
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo-configured=${getPropertyString("vo-configured")} vf=${getPropertyString("vf") ?: ""}
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo-delayed-frame-count
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo-delayed=${getPropertyString("vo-delayed-frame-count")}
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	vo-delayed=${m.getPropertyString("vo-delayed-frame-count")}

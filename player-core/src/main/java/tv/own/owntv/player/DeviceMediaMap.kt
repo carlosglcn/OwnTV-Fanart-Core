@@ -92,6 +92,55 @@ object DeviceMediaMap {
         val readAtMs: Long,
     )
 
+    /**
+     * Whether the GPU takes 16-bit textures (GLES `GL_EXT_texture_norm16`) — what mpv needs to draw a picture
+     * decoded in software at 10 bits as it is. Without it the picture is turned into 8 bits first (see
+     * [OwnTVPlayer]); with it, the 10 bits reach the screen. Read once, from a small offscreen GLES 3 context.
+     */
+    val gpuTakes16Bit: Boolean by lazy { readGl().first }
+
+    /** The GPU's name, for the report. */
+    val gpuName: String by lazy { readGl().second }
+
+    @Volatile private var gl: Pair<Boolean, String>? = null
+
+    private fun readGl(): Pair<Boolean, String> = gl ?: synchronized(this) {
+        gl ?: runCatching {
+            val egl = android.opengl.EGL14.eglGetDisplay(android.opengl.EGL14.EGL_DEFAULT_DISPLAY)
+            val version = IntArray(2)
+            // Never eglTerminate this display afterwards: it is the process's one display, and terminating it
+            // would end every other context on it (the interface's, mpv's).
+            check(android.opengl.EGL14.eglInitialize(egl, version, 0, version, 1))
+            run {
+                val attrs = intArrayOf(
+                    android.opengl.EGL14.EGL_RENDERABLE_TYPE, 0x40, // EGL_OPENGL_ES3_BIT_KHR
+                    android.opengl.EGL14.EGL_SURFACE_TYPE, android.opengl.EGL14.EGL_PBUFFER_BIT,
+                    android.opengl.EGL14.EGL_NONE,
+                )
+                val configs = arrayOfNulls<android.opengl.EGLConfig>(1)
+                val count = IntArray(1)
+                check(android.opengl.EGL14.eglChooseConfig(egl, attrs, 0, configs, 0, 1, count, 0) && count[0] > 0)
+                val ctx = android.opengl.EGL14.eglCreateContext(
+                    egl, configs[0], android.opengl.EGL14.EGL_NO_CONTEXT,
+                    intArrayOf(android.opengl.EGL14.EGL_CONTEXT_CLIENT_VERSION, 3, android.opengl.EGL14.EGL_NONE), 0,
+                )
+                val surface = android.opengl.EGL14.eglCreatePbufferSurface(
+                    egl, configs[0], intArrayOf(android.opengl.EGL14.EGL_WIDTH, 1, android.opengl.EGL14.EGL_HEIGHT, 1, android.opengl.EGL14.EGL_NONE), 0,
+                )
+                try {
+                    check(android.opengl.EGL14.eglMakeCurrent(egl, surface, surface, ctx))
+                    val ext = android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_EXTENSIONS).orEmpty()
+                    val name = android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_RENDERER).orEmpty()
+                    ("GL_EXT_texture_norm16" in ext) to name
+                } finally {
+                    android.opengl.EGL14.eglMakeCurrent(egl, android.opengl.EGL14.EGL_NO_SURFACE, android.opengl.EGL14.EGL_NO_SURFACE, android.opengl.EGL14.EGL_NO_CONTEXT)
+                    android.opengl.EGL14.eglDestroySurface(egl, surface)
+                    android.opengl.EGL14.eglDestroyContext(egl, ctx)
+                }
+            }
+        }.getOrDefault(false to "unknown").also { gl = it }
+    }
+
     @Volatile private var video: List<VideoDecoder>? = null
     @Volatile private var audio: Triple<List<AudioSupport>, Int, Boolean>? = null
     @Volatile private var screen: Screen? = null
@@ -237,6 +286,11 @@ object DeviceMediaMap {
                 }
                 appendLine("${a.format.label}: ${if (ways.isEmpty()) "no way to play" else ways.joinToString(" · ")}")
             }
+            appendLine()
+            appendLine("--- this device: GPU ---")
+            val textures = if (gpuTakes16Bit) "yes — 10-bit pictures decoded in software reach the screen as they are"
+                else "no — 10-bit pictures decoded in software are turned into 8 bits"
+            appendLine("$gpuName · 16-bit textures: $textures")
             s.screen?.let { sc ->
                 appendLine()
                 appendLine("--- this device: screen ---")

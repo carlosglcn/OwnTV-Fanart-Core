@@ -265,34 +265,68 @@ object MediaProbe {
         ).joinToString(" · ")
     }
 
-    private fun videoRoute(v: Track, map: DeviceMediaMap.Snapshot): String {
+    /**
+     * The hardware decoder of this device that takes [v] as it is — a Dolby Vision decoder for its profile, or for
+     * profiles 7 / 8 the HEVC decoder for their HDR10 layer — or null.
+     */
+    private fun hardwareFor(v: Track, map: DeviceMediaMap.Snapshot): DeviceMediaMap.VideoDecoder? {
         val dv = v.dvProfile
-        val mime = v.mime
-        if (mime == MimeTypes.VIDEO_DOLBY_VISION || dv != null) {
-            val dvDecoders = map.video.filter { it.format == DeviceMediaMap.VideoFormat.DOLBY_VISION && it.hardware }
-            val screenDv = map.screen?.hdr?.contains("Dolby Vision") == true
-            return when {
-                dv != null && dvDecoders.any { dv in it.dvProfiles } ->
-                    "Dolby Vision decoder ${dvDecoders.first { dv in it.dvProfiles }.name}${if (screenDv) "" else " (the screen reports no Dolby Vision)"}"
-                dv == 5 -> "no decoder for DV profile 5 here: it has no HDR10 layer, colours come out wrong unless converted"
-                dv == 7 || dv == 8 -> "no decoder for DV profile $dv here: plays its HDR10 base layer"
-                else -> "no Dolby Vision decoder for this profile"
-            }
+        if (v.mime == MimeTypes.VIDEO_DOLBY_VISION || dv != null) {
+            map.video.firstOrNull { it.format == DeviceMediaMap.VideoFormat.DOLBY_VISION && it.hardware && dv != null && dv in it.dvProfiles }
+                ?.let { return it }
+            return if (dv == 7 || dv == 8) fitting(DeviceMediaMap.VideoFormat.HEVC, v, map) else null
         }
-        val format = DeviceMediaMap.VideoFormat.entries.firstOrNull { it.mime.equals(mime, true) }
-            ?: return "format not in the device's list (${mime ?: "unknown"}): software only"
+        val format = DeviceMediaMap.VideoFormat.entries.firstOrNull { it.mime.equals(v.mime, true) } ?: return null
+        return fitting(format, v, map)
+    }
+
+    private fun fitting(format: DeviceMediaMap.VideoFormat, v: Track, map: DeviceMediaMap.Snapshot): DeviceMediaMap.VideoDecoder? {
         val needs10 = v.bitDepth >= 10 || v.transfer == C.COLOR_TRANSFER_ST2084 || v.transfer == C.COLOR_TRANSFER_HLG
-        val fits = map.video.filter { d ->
+        return map.video.firstOrNull { d ->
             d.format == format && d.hardware && (v.width == 0 || (d.maxWidth >= v.width && d.maxHeight >= v.height)) &&
                 (!needs10 || d.profiles.isEmpty() || d.profiles.any { it.contains("10") || it.contains("HDR") || it.contains("Profile 2") })
         }
+    }
+
+    /**
+     * glcn: no hardware decoder of this device takes the file's picture, and it is a format a software decoder
+     * reads (H.264, HEVC, AV1, VP9, MPEG-2/4, VC-1) — so it can only play decoded in software. False whenever the
+     * sheet is not sure (unread header, Dolby Vision profile 5, an unknown format): the usual route stays.
+     */
+    fun needsSoftwareVideo(sheet: Sheet, map: DeviceMediaMap.Snapshot): Boolean {
+        if (sheet.failure != null) return false
+        val v = sheet.video ?: return false
+        if (v.mime == MimeTypes.VIDEO_DOLBY_VISION || v.dvProfile != null) return false
+        if (DeviceMediaMap.VideoFormat.entries.none { it.mime.equals(v.mime, true) }) return false
+        return hardwareFor(v, map) == null
+    }
+
+    private fun videoRoute(v: Track, map: DeviceMediaMap.Snapshot): String {
         val hdrLine = when (v.transfer) {
             C.COLOR_TRANSFER_ST2084 -> if (map.screen?.hdr?.contains("HDR10") == true) "" else " (the screen reports no HDR10: tone-mapped)"
             C.COLOR_TRANSFER_HLG -> if (map.screen?.hdr?.contains("HLG") == true) "" else " (the screen reports no HLG)"
             else -> ""
         }
-        return if (fits.isNotEmpty()) "hardware decoder ${fits.first().name}$hdrLine"
-        else "no hardware decoder takes it: software decoding (mpv)$hdrLine"
+        val dv = v.dvProfile
+        val hw = hardwareFor(v, map)
+        if (v.mime == MimeTypes.VIDEO_DOLBY_VISION || dv != null) {
+            val screenDv = map.screen?.hdr?.contains("Dolby Vision") == true
+            return when {
+                hw != null && hw.format == DeviceMediaMap.VideoFormat.DOLBY_VISION ->
+                    "Dolby Vision decoder ${hw.name}${if (screenDv) "" else " (the screen reports no Dolby Vision)"}"
+                hw != null -> "no decoder for DV profile $dv here: plays its HDR10 base layer on ${hw.name}"
+                dv == 5 -> "no decoder for DV profile 5 here: it has no HDR10 layer, colours come out wrong unless converted"
+                else -> "no Dolby Vision decoder for this profile"
+            }
+        }
+        if (DeviceMediaMap.VideoFormat.entries.none { it.mime.equals(v.mime, true) }) {
+            return "format not in the device's list (${v.mime ?: "unknown"}): software only"
+        }
+        val tenBit = if (v.bitDepth >= 10) {
+            if (DeviceMediaMap.gpuTakes16Bit) ", drawn at ${v.bitDepth} bits" else ", turned into 8 bits to be drawn (the GPU has no 16-bit textures)"
+        } else ""
+        return if (hw != null) "hardware decoder ${hw.name}$hdrLine"
+        else "no hardware decoder takes it: decoded in software by mpv from the start$tenBit$hdrLine"
     }
 
     private fun audioRoute(a: Track, map: DeviceMediaMap.Snapshot): String {
