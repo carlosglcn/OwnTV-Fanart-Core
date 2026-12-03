@@ -173,6 +173,11 @@ interface PlaybackEngine {
      */
     fun advanceAtCredits() {}
 
+    /** glcn: the SD enhancement on this picture — null when there is none, true on, false off to compare. */
+    val sdState: StateFlow<Boolean?> get() = NULL_BOOL
+    /** glcn: switch the SD enhancement off or back on, on the same picture. */
+    fun toggleSdCompare() {}
+
     companion object {
         private val ZERO_INT: StateFlow<Int> = MutableStateFlow(0)
         private val ZERO_LONG: StateFlow<Long> = MutableStateFlow(0L)
@@ -185,6 +190,7 @@ interface PlaybackEngine {
         private val FALSE_FLOW: StateFlow<Boolean> = MutableStateFlow(false)
         private val NO_QUALITIES: StateFlow<List<Int>> = MutableStateFlow(emptyList())
         private val NULL_INT: StateFlow<Int?> = MutableStateFlow(null)
+        private val NULL_BOOL: StateFlow<Boolean?> = MutableStateFlow(null)
         private val NULL_LONG: StateFlow<Long?> = MutableStateFlow(null)
         private val DEFAULT_SEEK_STEP: StateFlow<Long> =
             MutableStateFlow(tv.own.owntv.core.settings.SeekSteps.DEFAULT_SEEK_STEP_SEC * 1000L)
@@ -200,6 +206,8 @@ class MpvPlaybackEngine(private val p: OwnTVPlayer) : PlaybackEngine {
     override val videoRes get() = p.videoRes
     override val streamChips get() = p.streamChips
     override val engineChip get() = p.engineChip
+    override val sdState get() = p.sdState
+    override fun toggleSdCompare() = p.toggleSdCompare()
     override val volume get() = p.volume
     override val zoomMode get() = p.zoomMode
     override val audioCount get() = p.audioCount
