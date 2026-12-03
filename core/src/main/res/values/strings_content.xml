@@ -1111,6 +1111,7 @@
     <string name="glcn_labs_on">Test features on</string>
     <string name="glcn_labs_off">Test features off</string>
     <string name="glcn_labs_code">Access code</string>
+    <string name="glcn_labs_code_wrong">Wrong code</string>
     <string name="glcn_player_glass_title">Panels over the video</string>
     <string name="glcn_player_glass_desc">How see-through the player and channel-change panels are</string>
     <string name="glcn_player_glass_0">Very see-through</string>
