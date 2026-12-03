@@ -865,8 +865,6 @@ class OwnTVPlayer(
         mpvAsync {
             runCatching { setPropertyString("glsl-shaders", if (on) SdPicture.shaders() else "") }
             runCatching { setPropertyString("deband", if (on) "yes" else "no") }
-            if (on) { if (SdPicture.level() >= 2) addSdCleanUp() }
-            else runCatching { command(arrayOf("vf", "remove", SdPicture.CLEAN_UP_LABEL)) }
         }
     }
 
@@ -974,16 +972,10 @@ class OwnTVPlayer(
     }
 
     /**
-     * glcn: the SD picture's second half, once its picture is up: the CPU clean-up of MPEG blocks and noise (added
-     * now, when a filter this libmpv lacks is simply refused and the chain stays as it was — set before the picture
-     * existed, it could have taken the picture down), then a watch on dropped frames for its first minute. Frames
-     * dropped under the chain take it down a level for good on this box (see [SdPicture.stepDown]).
+     * glcn: once an SD picture is up, a watch on dropped frames for its first minute. Frames dropped under the chain
+     * take it down a level for good on this box (see [SdPicture.stepDown]).
      */
     private suspend fun sdFinish(gen: Int) {
-        mpvAsync {
-            if (SdPicture.level() >= 4) addSdWeave()
-            if (SdPicture.level() >= 2) addSdCleanUp()
-        }
         kotlinx.coroutines.delay(SD_SETTLE_MS)
         var last = -1L
         repeat(SD_WATCH_ROUNDS) {
@@ -1015,51 +1007,7 @@ class OwnTVPlayer(
         _sdSurfaceSize.value = SdPicture.outputSize()
         mpvAsync {
             runCatching { setPropertyString("glsl-shaders", SdPicture.shaders(lvl)) }
-            if (lvl < 4) removeSdWeave()
-            if (lvl < 2) runCatching { command(arrayOf("vf", "remove", SdPicture.CLEAN_UP_LABEL)) }
         }
-    }
-
-    /**
-     * glcn: level 4 weaves interlaced channels to 25 pictures a second with its own filter in place of mpv's
-     * deinterlacer (which makes 50), halving what the neural upscaler has to draw. Swapped only once the filter is
-     * in, so a libmpv without it keeps mpv's own.
-     */
-    private fun MpvCore.addSdWeave() {
-        val label = SdPicture.WEAVE_LABEL.removePrefix("@")
-        if (label !in (getPropertyString("vf") ?: "")) {
-            runCatching { command(arrayOf("vf", "add", "${SdPicture.WEAVE_LABEL}:${SdPicture.WEAVE}")) }
-        }
-        if (label in (getPropertyString("vf") ?: "")) {
-            runCatching { setPropertyString("deinterlace", "no") }
-            LiveDiagnosticsLog.event("SD picture: woven to 25 pictures a second for the neural upscaler")
-        } else {
-            LiveDiagnosticsLog.event("SD picture: no 25-picture deinterlacer in this libmpv — mpv's own kept")
-        }
-    }
-
-    private fun MpvCore.removeSdWeave() {
-        if (SdPicture.WEAVE_LABEL.removePrefix("@") !in (getPropertyString("vf") ?: "")) return
-        runCatching { command(arrayOf("vf", "remove", SdPicture.WEAVE_LABEL)) }
-        applyDeinterlace()
-    }
-
-    /** glcn: the first clean-up filter this libmpv takes, remembered so the others are not tried again. */
-    private fun MpvCore.addSdCleanUp() {
-        val known = SdPicture.cleanUp
-        if (known == "") return
-        if (SdPicture.CLEAN_UP_LABEL.removePrefix("@") in (getPropertyString("vf") ?: "")) return // already on from the last channel
-        for (f in if (known != null) listOf(known) else SdPicture.CLEAN_UP) {
-            runCatching { command(arrayOf("vf", "add", "${SdPicture.CLEAN_UP_LABEL}:$f")) }
-            val vf = getPropertyString("vf") ?: ""
-            if (SdPicture.CLEAN_UP_LABEL.removePrefix("@") in vf) {
-                SdPicture.cleanUp = f
-                LiveDiagnosticsLog.event("SD picture: clean-up on — $f")
-                return
-            }
-        }
-        SdPicture.cleanUp = ""
-        LiveDiagnosticsLog.event("SD picture: no clean-up filter in this libmpv")
     }
 
     /**
@@ -5267,9 +5215,8 @@ class OwnTVPlayer(
                 StreamInfoValue.SdPicture(
                     level = lvl,
                     drawnAt = _sdSurfaceSize.value?.let { if (it.width >= 3840) "4K" else "${it.width}×${it.height}" },
-                    cleanUp = SdPicture.CLEAN_UP_LABEL.removePrefix("@") in str("vf").orEmpty(),
+                    cleanUp = "owntv-clean" in shaders,
                     upscaler = when {
-                        "fsrcnnx" in shaders -> "FSRCNNX"
                         "ravu" in shaders -> "RAVU-Lite"
                         else -> null
                     },

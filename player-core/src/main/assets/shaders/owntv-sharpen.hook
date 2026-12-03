@@ -6,7 +6,7 @@
 //!BIND HOOKED
 //!DESC OwnTV sharpen (contrast adaptive)
 
-#define SHARPNESS 0.7
+#define SHARPNESS 0.5
 
 vec4 hook() {
     float a = HOOKED_texOff(vec2(-1.0, -1.0)).x;
