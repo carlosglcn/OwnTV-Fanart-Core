@@ -10,6 +10,7 @@ import android.content.Context
  *
  * How much of it a box gets is a [level], set by what the box can afford and lowered for good the first time it
  * drops frames under it:
+ *  - 4: as 3, with FSRCNNX (a small neural upscaler, heavier than RAVU-Lite and better at rebuilding edges).
  *  - 3: as 2, and drawn at the TV's own 4K instead of 1080 — the upscaler's work reaches the screen whole.
  *  - 2: clean-up of MPEG blocks and noise on the CPU (cheap at this size), RAVU-Lite, sharpening, debanding.
  *  - 1: sharpening and debanding only (GPU, light).
@@ -28,6 +29,7 @@ object SdPicture {
     private const val KEEP = 400
     private const val SHADER_ASSET = "shaders/ravu-lite-r3.hook"
     private const val SHARPEN_ASSET = "shaders/owntv-sharpen.hook"
+    private const val NEURAL_ASSET = "shaders/fsrcnnx-x2-8-0-4-1.hook"
     private const val KEY_CAP = "level_cap"
 
     /** The clean-up filters, best first; the first this libmpv's FFmpeg has is kept (see [OwnTVPlayer]). */
@@ -43,8 +45,9 @@ object SdPicture {
     @Volatile private var app: Context? = null
     @Volatile private var shaderFile: String? = null
     @Volatile private var sharpenFile: String? = null
+    @Volatile private var neuralFile: String? = null
     @Volatile private var deviceMax = 0
-    @Volatile private var cap = 3
+    @Volatile private var cap = 4
     /** The clean-up filter that worked on this box; "" once none did. */
     @Volatile var cleanUp: String? = null
 
@@ -56,7 +59,7 @@ object SdPicture {
         runCatching {
             val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             prefs.getStringSet(KEY, emptySet())?.let { names.addAll(it) }
-            cap = prefs.getInt(KEY_CAP, 3)
+            cap = prefs.getInt(KEY_CAP, 4)
         }
         deviceMax = runCatching { deviceLevel(context.applicationContext) }.getOrDefault(0)
         LiveDiagnosticsLog.event("SD picture: box allows level $deviceMax, cap $cap")
@@ -71,7 +74,7 @@ object SdPicture {
         return when {
             mem < 1536L * 1024L * 1024L -> 0
             mem < 2560L * 1024L * 1024L || cores < 4 -> 1
-            else -> 3
+            else -> 4
         }
     }
 
@@ -106,9 +109,10 @@ object SdPicture {
         }.getOrNull()
     }
 
-    /** The shaders for [level], in mpv's path-list form: RAVU-Lite first, then the sharpening on what it made. */
+    /** The shaders for [level], in mpv's path-list form: the upscaler first, then the sharpening on what it made. */
     fun shaders(level: Int = level()): String = buildList {
-        if (level >= 2) shaderPath()?.let(::add)
+        if (level >= 4) (neuralFile ?: asset(NEURAL_ASSET)?.also { neuralFile = it })?.let(::add)
+        else if (level >= 2) shaderPath()?.let(::add)
         if (level >= 1) sharpenPath()?.let(::add)
     }.joinToString(":")
 

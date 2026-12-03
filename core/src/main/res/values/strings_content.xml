@@ -1232,9 +1232,10 @@
     <!-- Translators: The title's TMDB identifier shown in the Check TheIntroDB result, e.g. 'TMDB ID 1399'. -->
     <string name="theintrodb_check_tmdb_id">TMDB ID <xliff:g id="id">%1$d</xliff:g></string>
     <string name="glcn_stream_picture">Picture</string>
-    <string name="glcn_sd_level">SD enhancement, level %1$d</string>
-    <string name="glcn_sd_drawn_at">drawn at %1$s</string>
+    <string name="glcn_sd_level">Level %1$d</string>
+    <string name="glcn_sd_toggle_on">Enhanced SD</string>
+    <string name="glcn_sd_toggle_off">Original SD</string>
+    <string name="glcn_sd_toggle_tool">SD enhancement</string>
     <string name="glcn_sd_clean_up">clean-up</string>
-    <string name="glcn_sd_upscale">RAVU-Lite upscaling</string>
     <string name="glcn_sd_sharpen">sharpening</string>
 </resources>

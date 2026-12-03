@@ -77,7 +77,7 @@ sealed interface StreamInfoValue {
         val level: Int,
         val drawnAt: String? = null,
         val cleanUp: Boolean = false,
-        val upscale: Boolean = false,
+        val upscaler: String? = null,
         val sharpen: Boolean = false,
     ) : StreamInfoValue
     /** Only for genuinely unknown technical/provider text; fixed OwnTV prose must not use this. */
@@ -227,9 +227,9 @@ fun StreamInfoValue.displayText(res: Resources): String {
         }.joinToString(separator)
         is StreamInfoValue.SdPicture -> buildList {
             add(res.getString(R.string.glcn_sd_level, level))
-            drawnAt?.let { add(res.getString(R.string.glcn_sd_drawn_at, it)) }
+            drawnAt?.let(::add)
             if (cleanUp) add(res.getString(R.string.glcn_sd_clean_up))
-            if (upscale) add(res.getString(R.string.glcn_sd_upscale))
+            upscaler?.let(::add)
             if (sharpen) add(res.getString(R.string.glcn_sd_sharpen))
         }.joinToString(separator)
         is StreamInfoValue.Raw -> text

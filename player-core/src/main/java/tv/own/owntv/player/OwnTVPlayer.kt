@@ -846,6 +846,28 @@ class OwnTVPlayer(
     /** glcn: the size an SD channel's surface is drawn at when it is not its box's (the TV's 4K); null = the box. */
     private val _sdSurfaceSize = MutableStateFlow<android.util.Size?>(null)
     val sdSurfaceSize: StateFlow<android.util.Size?> = _sdSurfaceSize.asStateFlow()
+    /** glcn: this channel's SD enhancement — null when it has none, true on, false switched off to compare. */
+    private val _sdState = MutableStateFlow<Boolean?>(null)
+    val sdState: StateFlow<Boolean?> = _sdState.asStateFlow()
+
+    /**
+     * glcn: the SD enhancement off and on again on the same picture, to compare. Off is mpv's plain chain at the
+     * window's size, which the TV then upscales itself — what the channel looked like before. Not remembered.
+     */
+    fun toggleSdCompare() {
+        val now = _sdState.value ?: return
+        val on = !now
+        _sdState.value = on
+        val word = if (on) "on" else "off"
+        LiveDiagnosticsLog.event("SD picture: compare — enhancement $word")
+        _sdSurfaceSize.value = if (on) SdPicture.outputSize() else null
+        mpvAsync {
+            runCatching { setPropertyString("glsl-shaders", if (on) SdPicture.shaders() else "") }
+            runCatching { setPropertyString("deband", if (on) "yes" else "no") }
+            if (on) { if (SdPicture.level() >= 2) addSdCleanUp() }
+            else runCatching { command(arrayOf("vf", "remove", SdPicture.CLEAN_UP_LABEL)) }
+        }
+    }
 
     /** Hardware decoding effectively in use right now — the global setting, minus a per-item override
      *  forced on after the hardware decoder failed to start a stream. */
@@ -965,6 +987,7 @@ class OwnTVPlayer(
             val now = readOnMpv { m ->
                 (m.getPropertyInt("frame-drop-count") ?: 0).toLong() + (m.getPropertyInt("decoder-frame-drop-count") ?: 0)
             } ?: return
+            if (_sdState.value == false) { last = -1L; kotlinx.coroutines.delay(SD_WATCH_MS); return@repeat }
             if (last >= 0 && now - last > SD_DROP_LIMIT) {
                 if (!SdPicture.stepDown(now - last)) return
                 sdLevelChanged(gen)
@@ -3598,6 +3621,7 @@ class OwnTVPlayer(
             )
             // glcn: on a 4K TV the SD picture is drawn at the TV's own size, so the upscaler's work reaches it whole.
             _sdSurfaceSize.value = if (sdPicture) SdPicture.outputSize() else null
+            _sdState.value = if (sdPicture) true else null
             if (sdPicture) {
                 val lvl = SdPicture.level()
                 val out = _sdSurfaceSize.value?.let { "${it.width}x${it.height}" } ?: "window"
@@ -5203,16 +5227,20 @@ class OwnTVPlayer(
             },
         )
         // glcn: what the SD chain does to this picture, so its work can be seen and compared.
-        if (item.sdPicture && !_directRender.value) {
+        if (item.sdPicture && !_directRender.value && _sdState.value == true) {
             val lvl = SdPicture.level()
             val shaders = str("glsl-shaders").orEmpty()
             out += StreamInfoRow(
                 StreamInfoLabel.PICTURE,
                 StreamInfoValue.SdPicture(
                     level = lvl,
-                    drawnAt = _sdSurfaceSize.value?.let { "${it.width}×${it.height}" },
+                    drawnAt = _sdSurfaceSize.value?.let { if (it.width >= 3840) "4K" else "${it.width}×${it.height}" },
                     cleanUp = SdPicture.CLEAN_UP_LABEL.removePrefix("@") in str("vf").orEmpty(),
-                    upscale = "ravu" in shaders,
+                    upscaler = when {
+                        "fsrcnnx" in shaders -> "FSRCNNX"
+                        "ravu" in shaders -> "RAVU-Lite"
+                        else -> null
+                    },
                     sharpen = "sharpen" in shaders,
                 ),
             )
