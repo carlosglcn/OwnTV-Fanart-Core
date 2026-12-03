@@ -22,6 +22,7 @@ internal fun classifyResolution(width: Int, height: Int): String? {
         effective >= 1440 -> "1440p"
         effective >= 1080 -> "1080p"
         effective >= 720 -> "720p"
+        effective >= 576 -> "576p" // glcn: PAL SD (TDT, satellite) was reported as 480p
         effective >= 480 -> "480p"
         else -> "${height}p"
     }

@@ -888,4 +888,10 @@
     <string name="theintrodb_check_unlisted">TheIntroDB aún no incluye este título.</string>
     <string name="theintrodb_check_no_tmdb">Este título no está asociado con TMDB, así que no se puede consultar TheIntroDB. «Definir nombre de TMDB» puede corregirlo.</string>
     <string name="theintrodb_check_tmdb_id">ID de TMDB <xliff:g id="id">%1$d</xliff:g></string>
+    <string name="glcn_stream_picture">Imagen</string>
+    <string name="glcn_sd_level">Mejora SD, nivel %1$d</string>
+    <string name="glcn_sd_drawn_at">dibujada a %1$s</string>
+    <string name="glcn_sd_clean_up">limpieza</string>
+    <string name="glcn_sd_upscale">reescalado RAVU-Lite</string>
+    <string name="glcn_sd_sharpen">nitidez</string>
 </resources>

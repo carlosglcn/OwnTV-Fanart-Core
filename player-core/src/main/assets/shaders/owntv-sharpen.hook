@@ -1,0 +1,31 @@
+// OwnTV Fanart — contrast-adaptive sharpening on the luma plane, after the idea of AMD FidelityFX CAS.
+// Each pixel is sharpened against its four neighbours by an amount that shrinks where the local contrast is already
+// high, so edges gain definition without the halos and the noise boost of a plain unsharp mask.
+
+//!HOOK LUMA
+//!BIND HOOKED
+//!DESC OwnTV sharpen (contrast adaptive)
+
+#define SHARPNESS 0.55
+
+vec4 hook() {
+    float a = HOOKED_texOff(vec2(-1.0, -1.0)).x;
+    float b = HOOKED_texOff(vec2( 0.0, -1.0)).x;
+    float c = HOOKED_texOff(vec2( 1.0, -1.0)).x;
+    float d = HOOKED_texOff(vec2(-1.0,  0.0)).x;
+    float e = HOOKED_texOff(vec2( 0.0,  0.0)).x;
+    float f = HOOKED_texOff(vec2( 1.0,  0.0)).x;
+    float g = HOOKED_texOff(vec2(-1.0,  1.0)).x;
+    float h = HOOKED_texOff(vec2( 0.0,  1.0)).x;
+    float i = HOOKED_texOff(vec2( 1.0,  1.0)).x;
+
+    float mnCross = min(min(min(d, e), min(f, b)), h);
+    float mxCross = max(max(max(d, e), max(f, b)), h);
+    float mn = mnCross + min(min(mnCross, a), min(min(c, g), i));
+    float mx = mxCross + max(max(mxCross, a), max(max(c, g), i));
+
+    float amp = sqrt(clamp(min(mn, 2.0 - mx) / max(mx, 0.00001), 0.0, 1.0));
+    float w = -amp / mix(8.0, 5.0, SHARPNESS);
+    float v = ((b + d + f + h) * w + e) / (1.0 + 4.0 * w);
+    return vec4(clamp(v, 0.0, 1.0), 0.0, 0.0, 1.0);
+}

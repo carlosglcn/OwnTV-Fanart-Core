@@ -588,6 +588,10 @@ class OwnTVPlayer(
         // check. Long enough that a single stalled packet can't fake a freeze, short enough that a user
         // isn't sitting in silence while we make up our mind.
         const val SURROUND_SILENCE_CHECK_MS = 4_000L
+        const val SD_SETTLE_MS = 4_000L        // glcn: after the clean-up filter goes in, before frames are counted
+        const val SD_WATCH_MS = 10_000L
+        const val SD_WATCH_ROUNDS = 7
+        const val SD_DROP_LIMIT = 25L           // glcn: dropped frames in SD_WATCH_MS that mean the box can't keep up
         const val DECODE_CHECK_MS = 4_000L         // wait before verifying video decode actually produces frames
         /** mpv giving up on the video output for a load ("Could not initialize video chain"). */
         val VIDEO_CHAIN_FAILED_RX = Regex("could not initialize video chain", RegexOption.IGNORE_CASE)
@@ -839,6 +843,9 @@ class OwnTVPlayer(
 
     /** True while the direct (decoder-to-surface) output is in use — zoom is skipped, the app draws subs. */
     private val _directRender = MutableStateFlow(false)
+    /** glcn: the size an SD channel's surface is drawn at when it is not its box's (the TV's 4K); null = the box. */
+    private val _sdSurfaceSize = MutableStateFlow<android.util.Size?>(null)
+    val sdSurfaceSize: StateFlow<android.util.Size?> = _sdSurfaceSize.asStateFlow()
 
     /** Hardware decoding effectively in use right now — the global setting, minus a per-item override
      *  forced on after the hardware decoder failed to start a stream. */
@@ -930,7 +937,7 @@ class OwnTVPlayer(
         // and the RAVU-Lite upscaler. A shader that fails to build only leaves mpv's ordinary scaler in place.
         val sd = item.sdPicture && !useDirect()
         setPropertyString("deband", if ((toEightBit && tenBitSource) || sd) "yes" else "no")
-        runCatching { setPropertyString("glsl-shaders", if (sd) SdPicture.shaderPath() ?: "" else "") }
+        runCatching { setPropertyString("glsl-shaders", if (sd) SdPicture.shaders() else "") }
         if (surfaceAttached) setPropertyString("vo", targetVo())
         _directRender.value = targetVo() == "mediacodec_embed"
         applyDeinterlace()
@@ -941,6 +948,66 @@ class OwnTVPlayer(
         val lightDecode = item.forceSoftwareThisLoad && lowSpecDevice
         setPropertyString("vd-lavc-skiploopfilter", if (lightDecode) "nonref" else "default")
         setPropertyString("vd-lavc-fast", if (lightDecode) "yes" else "no")
+    }
+
+    /**
+     * glcn: the SD picture's second half, once its picture is up: the CPU clean-up of MPEG blocks and noise (added
+     * now, when a filter this libmpv lacks is simply refused and the chain stays as it was — set before the picture
+     * existed, it could have taken the picture down), then a watch on dropped frames for its first minute. Frames
+     * dropped under the chain take it down a level for good on this box (see [SdPicture.stepDown]).
+     */
+    private suspend fun sdFinish(gen: Int) {
+        if (SdPicture.level() >= 2) mpvAsync { addSdCleanUp() }
+        kotlinx.coroutines.delay(SD_SETTLE_MS)
+        var last = -1L
+        repeat(SD_WATCH_ROUNDS) {
+            if (gen != loadGeneration || !item.sdPicture) return
+            val now = readOnMpv { m ->
+                (m.getPropertyInt("frame-drop-count") ?: 0).toLong() + (m.getPropertyInt("decoder-frame-drop-count") ?: 0)
+            } ?: return
+            if (last >= 0 && now - last > SD_DROP_LIMIT) {
+                if (!SdPicture.stepDown(now - last)) return
+                sdLevelChanged(gen)
+                last = -1L
+                kotlinx.coroutines.delay(SD_SETTLE_MS)
+                return@repeat
+            }
+            last = now
+            kotlinx.coroutines.delay(SD_WATCH_MS)
+        }
+    }
+
+    /** glcn: the level went down while the channel plays — lighten the chain in place, or reopen it plainly at 0. */
+    private fun sdLevelChanged(gen: Int) {
+        val lvl = SdPicture.level()
+        if (lvl <= 0) {
+            val again = currentUrl ?: return
+            scope.launch { if (gen == loadGeneration) reloadAfterRescue(again, rescueResumePosition()) }
+            return
+        }
+        _sdSurfaceSize.value = SdPicture.outputSize()
+        mpvAsync {
+            runCatching { setPropertyString("glsl-shaders", SdPicture.shaders(lvl)) }
+            if (lvl < 2) runCatching { command(arrayOf("vf", "remove", SdPicture.CLEAN_UP_LABEL)) }
+        }
+    }
+
+    /** glcn: the first clean-up filter this libmpv takes, remembered so the others are not tried again. */
+    private fun MpvCore.addSdCleanUp() {
+        val known = SdPicture.cleanUp
+        if (known == "") return
+        if (SdPicture.CLEAN_UP_LABEL.removePrefix("@") in (getPropertyString("vf") ?: "")) return // already on from the last channel
+        for (f in if (known != null) listOf(known) else SdPicture.CLEAN_UP) {
+            runCatching { command(arrayOf("vf", "add", "${SdPicture.CLEAN_UP_LABEL}:$f")) }
+            val vf = getPropertyString("vf") ?: ""
+            if (SdPicture.CLEAN_UP_LABEL.removePrefix("@") in vf) {
+                SdPicture.cleanUp = f
+                LiveDiagnosticsLog.event("SD picture: clean-up on — $f")
+                return
+            }
+        }
+        SdPicture.cleanUp = ""
+        LiveDiagnosticsLog.event("SD picture: no clean-up filter in this libmpv")
     }
 
     /**
@@ -3514,7 +3581,7 @@ class OwnTVPlayer(
             // one open in four and took mpv's core lock with it, so nothing could reset or retry; the
             // copy path never hands the decoder the surface. Archives are ≤1080p, where the copy is cheap.
             // glcn: an SD live channel opens on the copy path too, so mpv can work on its picture (see [SdPicture]).
-            val sdPicture = isLive && !isArchive && SdPicture.applies(meta.title) && !wantSoftware && !glUnsupported && hwDecoding
+            val sdPicture = isLive && !isArchive && SdPicture.level() > 0 && SdPicture.applies(meta.title) && !wantSoftware && !glUnsupported && hwDecoding
             val wantCopy = (sdPicture || isArchive || ((sheetHdr(meta, isLive, isArchive) ?: meta.hdr) && !isLive && !displayShowsHdr())) && !wantSoftware && !glUnsupported && hwDecoding
             val needReconfig = item.forceSoftwareThisLoad != wantSoftware || item.ccSoftwareOverride ||
                 item.forceCopyThisLoad != wantCopy || item.sdPicture != sdPicture
@@ -3529,7 +3596,13 @@ class OwnTVPlayer(
                 triedCopyRescue = wantCopy,
                 sdPicture = sdPicture,
             )
-            if (sdPicture) LiveDiagnosticsLog.event("SD picture: '${meta.title}' on mpv's own chain — deinterlace, deband, RAVU-Lite")
+            // glcn: on a 4K TV the SD picture is drawn at the TV's own size, so the upscaler's work reaches it whole.
+            _sdSurfaceSize.value = if (sdPicture) SdPicture.outputSize() else null
+            if (sdPicture) {
+                val lvl = SdPicture.level()
+                val out = _sdSurfaceSize.value?.let { "${it.width}x${it.height}" } ?: "window"
+                LiveDiagnosticsLog.event("SD picture: '${meta.title}' on mpv's own chain — level $lvl, drawn at $out")
+            }
             sessionExternalSubs.clear() // genuinely new item → its own external-sub session
             applySubtitleDelay(0) // timing never carries onto another item/subtitle
             if (needReconfig) mpvAsync { applyRenderConfig() }
@@ -5129,6 +5202,21 @@ class OwnTVPlayer(
                 )
             },
         )
+        // glcn: what the SD chain does to this picture, so its work can be seen and compared.
+        if (item.sdPicture && !_directRender.value) {
+            val lvl = SdPicture.level()
+            val shaders = str("glsl-shaders").orEmpty()
+            out += StreamInfoRow(
+                StreamInfoLabel.PICTURE,
+                StreamInfoValue.SdPicture(
+                    level = lvl,
+                    drawnAt = _sdSurfaceSize.value?.let { "${it.width}×${it.height}" },
+                    cleanUp = SdPicture.CLEAN_UP_LABEL.removePrefix("@") in str("vf").orEmpty(),
+                    upscale = "ravu" in shaders,
+                    sharpen = "sharpen" in shaders,
+                ),
+            )
+        }
         val channelCount = m.getPropertyInt("audio-params/channel-count")
         val sampleRate = m.getPropertyInt("audio-params/samplerate")
         val audioBitrate = str("audio-bitrate")?.toLongOrNull()?.takeIf { it > 0 }
@@ -5991,7 +6079,8 @@ class OwnTVPlayer(
                 )
                 // glcn: a live channel not yet known as SD that turns out to be SD is reopened once on mpv's own picture
                 // chain; from then on it is known and opens there straight away (see SdPicture).
-                if (isLiveContent && !item.archiveThisItem && !item.sdPicture && h in 1..SdPicture.MAX_HEIGHT &&
+                if (item.sdPicture && !_directRender.value) scope.launch { if (gen == loadGeneration) sdFinish(gen) }
+                if (isLiveContent && !item.archiveThisItem && !item.sdPicture && SdPicture.level() > 0 && h in 1..SdPicture.MAX_HEIGHT &&
                     hwDecoding && !glUnsupported && !item.forceSoftwareThisLoad
                 ) {
                     val name = currentMeta.value.title

@@ -8,7 +8,7 @@ import java.util.Locale
 import tv.own.owntv.core.R
 
 /** Stable labels and typed values for the technical stream overlay. */
-enum class StreamInfoLabel { ENGINE, FORMAT, SOURCE, VIDEO, HDR, INTERLACING, BITRATE, DECODER, AUDIO, AUDIO_OUTPUT, BUFFER, LIVE_BUFFER }
+enum class StreamInfoLabel { ENGINE, FORMAT, SOURCE, VIDEO, HDR, INTERLACING, BITRATE, DECODER, AUDIO, AUDIO_OUTPUT, BUFFER, LIVE_BUFFER, PICTURE }
 
 enum class StreamEngine { MPV, EXOPLAYER }
 
@@ -72,6 +72,14 @@ sealed interface StreamInfoValue {
         val readaheadSeconds: Double? = null,
         val playlistOverride: Boolean = false,
     ) : StreamInfoValue
+    /** glcn: the SD picture chain at work — see [tv.own.owntv.player.SdPicture]. */
+    data class SdPicture(
+        val level: Int,
+        val drawnAt: String? = null,
+        val cleanUp: Boolean = false,
+        val upscale: Boolean = false,
+        val sharpen: Boolean = false,
+    ) : StreamInfoValue
     /** Only for genuinely unknown technical/provider text; fixed OwnTV prose must not use this. */
     data class Raw(val text: String) : StreamInfoValue
 }
@@ -94,6 +102,7 @@ val StreamInfoLabel.titleRes: Int
         StreamInfoLabel.AUDIO_OUTPUT -> R.string.player_stream_audio_output
         StreamInfoLabel.BUFFER -> R.string.player_stream_buffer
         StreamInfoLabel.LIVE_BUFFER -> R.string.player_stream_live_buffer
+        StreamInfoLabel.PICTURE -> R.string.glcn_stream_picture
     }
 
 /**
@@ -215,6 +224,13 @@ fun StreamInfoValue.displayText(res: Resources): String {
             depthSeconds?.let { add(res.getString(R.string.player_stream_depth, number(it))) }
             readaheadSeconds?.let { add(res.getString(R.string.player_stream_readahead, number(it))) }
             if (playlistOverride) add(res.getString(R.string.player_stream_playlist_override))
+        }.joinToString(separator)
+        is StreamInfoValue.SdPicture -> buildList {
+            add(res.getString(R.string.glcn_sd_level, level))
+            drawnAt?.let { add(res.getString(R.string.glcn_sd_drawn_at, it)) }
+            if (cleanUp) add(res.getString(R.string.glcn_sd_clean_up))
+            if (upscale) add(res.getString(R.string.glcn_sd_upscale))
+            if (sharpen) add(res.getString(R.string.glcn_sd_sharpen))
         }.joinToString(separator)
         is StreamInfoValue.Raw -> text
     }

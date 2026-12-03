@@ -8,6 +8,13 @@ import android.content.Context
  * 50 pictures a second, smooth the banding of a starved bitrate, and scale them with RAVU-Lite (a trained upscaler
  * that runs as a GPU shader) rather than the plain scaler.
  *
+ * How much of it a box gets is a [level], set by what the box can afford and lowered for good the first time it
+ * drops frames under it:
+ *  - 3: as 2, and drawn at the TV's own 4K instead of 1080 — the upscaler's work reaches the screen whole.
+ *  - 2: clean-up of MPEG blocks and noise on the CPU (cheap at this size), RAVU-Lite, sharpening, debanding.
+ *  - 1: sharpening and debanding only (GPU, light).
+ *  - 0: nothing — the direct path, as any other channel.
+ *
  * A channel is known as SD by its name ("… SD") or because it was seen at that size before; what it was seen at is
  * remembered by channel name — a live URL carries tokens that change, a name does not. Nothing to switch on: it only
  * ever applies to pictures this small, where the GPU has room to spare.
@@ -20,10 +27,26 @@ object SdPicture {
     private const val KEY = "channels"
     private const val KEEP = 400
     private const val SHADER_ASSET = "shaders/ravu-lite-r3.hook"
+    private const val SHARPEN_ASSET = "shaders/owntv-sharpen.hook"
+    private const val KEY_CAP = "level_cap"
+
+    /** The clean-up filters, best first; the first this libmpv's FFmpeg has is kept (see [OwnTVPlayer]). */
+    val CLEAN_UP = listOf(
+        "lavfi=[deblock=filter=weak:block=8,hqdn3d=2:1.5:3:3]",
+        "lavfi=[hqdn3d=2:1.5:3:3]",
+        "lavfi=[deblock=filter=weak:block=8]",
+    )
+    /** mpv's label on the clean-up filter, so it can be told apart from the others in the chain. */
+    const val CLEAN_UP_LABEL = "@sdclean"
 
     private val names = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
     @Volatile private var app: Context? = null
     @Volatile private var shaderFile: String? = null
+    @Volatile private var sharpenFile: String? = null
+    @Volatile private var deviceMax = 0
+    @Volatile private var cap = 3
+    /** The clean-up filter that worked on this box; "" once none did. */
+    @Volatile var cleanUp: String? = null
 
     private val SD_WORD = Regex("""(^|[^A-Za-z0-9])SD([^A-Za-z0-9]|$)""")
 
@@ -31,10 +54,63 @@ object SdPicture {
         if (app != null) return
         app = context.applicationContext
         runCatching {
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getStringSet(KEY, emptySet())?.let { names.addAll(it) }
+            val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            prefs.getStringSet(KEY, emptySet())?.let { names.addAll(it) }
+            cap = prefs.getInt(KEY_CAP, 3)
+        }
+        deviceMax = runCatching { deviceLevel(context.applicationContext) }.getOrDefault(0)
+        LiveDiagnosticsLog.event("SD picture: box allows level $deviceMax, cap $cap")
+    }
+
+    /** What the box can afford: nothing on a low-memory box, the light GPU part on a modest one, all of it otherwise. */
+    private fun deviceLevel(ctx: Context): Int {
+        val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager ?: return 0
+        if (am.isLowRamDevice) return 0
+        val mem = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }.totalMem
+        val cores = Runtime.getRuntime().availableProcessors()
+        return when {
+            mem < 1536L * 1024L * 1024L -> 0
+            mem < 2560L * 1024L * 1024L || cores < 4 -> 1
+            else -> 3
         }
     }
+
+    /** How much of the chain this box gets now (0 = none). */
+    fun level(): Int = minOf(deviceMax, cap)
+
+    /** Frames were dropped under the chain: one level less, for good on this box. False when already at 0. */
+    fun stepDown(drops: Long): Boolean {
+        val now = level()
+        if (now <= 0) return false
+        cap = now - 1
+        LiveDiagnosticsLog.event("SD picture: $drops frames dropped at level $now — level $cap from now on")
+        runCatching { app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putInt(KEY_CAP, cap)?.apply() }
+        return true
+    }
+
+    /**
+     * The size to draw at when the TV shows more than the app's 1080 window: its 4K mode while it is in it, on a
+     * television at level 3; null otherwise (the surface follows its box).
+     */
+    fun outputSize(): android.util.Size? {
+        if (level() < 3) return null
+        val ctx = app ?: return null
+        return runCatching {
+            val ui = ctx.getSystemService(Context.UI_MODE_SERVICE) as? android.app.UiModeManager
+            if (ui?.currentModeType != android.content.res.Configuration.UI_MODE_TYPE_TELEVISION) return null
+            val dm = ctx.getSystemService(Context.DISPLAY_SERVICE) as? android.hardware.display.DisplayManager
+            val mode = dm?.getDisplay(android.view.Display.DEFAULT_DISPLAY)?.mode ?: return null
+            val w = maxOf(mode.physicalWidth, mode.physicalHeight)
+            val h = minOf(mode.physicalWidth, mode.physicalHeight)
+            if (w >= 3840) android.util.Size(w, h) else null
+        }.getOrNull()
+    }
+
+    /** The shaders for [level], in mpv's path-list form: RAVU-Lite first, then the sharpening on what it made. */
+    fun shaders(level: Int = level()): String = buildList {
+        if (level >= 2) shaderPath()?.let(::add)
+        if (level >= 1) sharpenPath()?.let(::add)
+    }.joinToString(":")
 
     private fun key(name: String?) = name?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
 
@@ -59,16 +135,21 @@ object SdPicture {
     }
 
     /** The upscaler shader as a file mpv can read (copied out of the APK once); null if that failed. */
-    fun shaderPath(): String? {
-        shaderFile?.let { return it }
+    fun shaderPath(): String? = shaderFile ?: asset(SHADER_ASSET)?.also { shaderFile = it }
+
+    private fun sharpenPath(): String? = sharpenFile ?: asset(SHARPEN_ASSET)?.also { sharpenFile = it }
+
+    /** An asset copied to the app's files, rewritten when the APK's copy differs (a new version of the shader). */
+    private fun asset(name: String): String? {
         val ctx = app ?: return null
         return runCatching {
-            val out = java.io.File(ctx.filesDir, SHADER_ASSET)
-            if (!out.exists()) {
+            val out = java.io.File(ctx.filesDir, name)
+            val bytes = ctx.assets.open(name).use { it.readBytes() }
+            if (!out.exists() || out.length() != bytes.size.toLong()) {
                 out.parentFile?.mkdirs()
-                ctx.assets.open(SHADER_ASSET).use { input -> out.outputStream().use { input.copyTo(it) } }
+                out.writeBytes(bytes)
             }
             out.absolutePath
-        }.getOrNull()?.also { shaderFile = it }
+        }.getOrNull()
     }
 }
