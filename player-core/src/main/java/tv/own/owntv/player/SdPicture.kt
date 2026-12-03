@@ -10,7 +10,8 @@ import android.content.Context
  *
  * How much of it a box gets is a [level], set by what the box can afford and lowered for good the first time it
  * drops frames under it:
- *  - 4: as 3, with FSRCNNX (a small neural upscaler, heavier than RAVU-Lite and better at rebuilding edges).
+ *  - 4: as 3, with FSRCNNX (a small neural upscaler, heavier than RAVU-Lite and better at rebuilding edges); an
+ *    interlaced channel is woven to 25 pictures a second instead of 50, so the upscaler has half the frames to make.
  *  - 3: as 2, and drawn at the TV's own 4K instead of 1080 — the upscaler's work reaches the screen whole.
  *  - 2: clean-up of MPEG blocks and noise on the CPU (cheap at this size), RAVU-Lite, sharpening, debanding.
  *  - 1: sharpening and debanding only (GPU, light).
@@ -30,14 +31,18 @@ object SdPicture {
     private const val SHADER_ASSET = "shaders/ravu-lite-r3.hook"
     private const val SHARPEN_ASSET = "shaders/owntv-sharpen.hook"
     private const val NEURAL_ASSET = "shaders/fsrcnnx-x2-8-0-4-1.hook"
-    private const val KEY_CAP = "level_cap"
+    private const val KEY_CAP = "level_cap_v2" // glcn: v2 — level 4 is lighter now, so it is tried again
 
     /** The clean-up filters, best first; the first this libmpv's FFmpeg has is kept (see [OwnTVPlayer]). */
     val CLEAN_UP = listOf(
-        "lavfi=[deblock=filter=weak:block=8,hqdn3d=2:1.5:3:3]",
-        "lavfi=[hqdn3d=2:1.5:3:3]",
-        "lavfi=[deblock=filter=weak:block=8]",
+        "lavfi=[pp=hb/vb,hqdn3d=luma_spatial=2:chroma_spatial=1.5:luma_tmp=3:chroma_tmp=3]",
+        "lavfi=[hqdn3d=luma_spatial=2:chroma_spatial=1.5:luma_tmp=3:chroma_tmp=3]",
+        "lavfi=[pp=hb/vb]",
+        "lavfi=[atadenoise]",
     )
+    /** glcn: level 4's deinterlacer — one picture per frame (25), only on frames marked interlaced. */
+    const val WEAVE = "lavfi=[bwdif=mode=send_frame:deint=interlaced]"
+    const val WEAVE_LABEL = "@sddeint"
     /** mpv's label on the clean-up filter, so it can be told apart from the others in the chain. */
     const val CLEAN_UP_LABEL = "@sdclean"
 

@@ -861,6 +861,7 @@ class OwnTVPlayer(
         val word = if (on) "on" else "off"
         LiveDiagnosticsLog.event("SD picture: compare — enhancement $word")
         _sdSurfaceSize.value = if (on) SdPicture.outputSize() else null
+        updateStreamChips()
         mpvAsync {
             runCatching { setPropertyString("glsl-shaders", if (on) SdPicture.shaders() else "") }
             runCatching { setPropertyString("deband", if (on) "yes" else "no") }
@@ -979,7 +980,10 @@ class OwnTVPlayer(
      * dropped under the chain take it down a level for good on this box (see [SdPicture.stepDown]).
      */
     private suspend fun sdFinish(gen: Int) {
-        if (SdPicture.level() >= 2) mpvAsync { addSdCleanUp() }
+        mpvAsync {
+            if (SdPicture.level() >= 4) addSdWeave()
+            if (SdPicture.level() >= 2) addSdCleanUp()
+        }
         kotlinx.coroutines.delay(SD_SETTLE_MS)
         var last = -1L
         repeat(SD_WATCH_ROUNDS) {
@@ -1011,8 +1015,33 @@ class OwnTVPlayer(
         _sdSurfaceSize.value = SdPicture.outputSize()
         mpvAsync {
             runCatching { setPropertyString("glsl-shaders", SdPicture.shaders(lvl)) }
+            if (lvl < 4) removeSdWeave()
             if (lvl < 2) runCatching { command(arrayOf("vf", "remove", SdPicture.CLEAN_UP_LABEL)) }
         }
+    }
+
+    /**
+     * glcn: level 4 weaves interlaced channels to 25 pictures a second with its own filter in place of mpv's
+     * deinterlacer (which makes 50), halving what the neural upscaler has to draw. Swapped only once the filter is
+     * in, so a libmpv without it keeps mpv's own.
+     */
+    private fun MpvCore.addSdWeave() {
+        val label = SdPicture.WEAVE_LABEL.removePrefix("@")
+        if (label !in (getPropertyString("vf") ?: "")) {
+            runCatching { command(arrayOf("vf", "add", "${SdPicture.WEAVE_LABEL}:${SdPicture.WEAVE}")) }
+        }
+        if (label in (getPropertyString("vf") ?: "")) {
+            runCatching { setPropertyString("deinterlace", "no") }
+            LiveDiagnosticsLog.event("SD picture: woven to 25 pictures a second for the neural upscaler")
+        } else {
+            LiveDiagnosticsLog.event("SD picture: no 25-picture deinterlacer in this libmpv — mpv's own kept")
+        }
+    }
+
+    private fun MpvCore.removeSdWeave() {
+        if (SdPicture.WEAVE_LABEL.removePrefix("@") !in (getPropertyString("vf") ?: "")) return
+        runCatching { command(arrayOf("vf", "remove", SdPicture.WEAVE_LABEL)) }
+        applyDeinterlace()
     }
 
     /** glcn: the first clean-up filter this libmpv takes, remembered so the others are not tried again. */
@@ -1923,7 +1952,10 @@ class OwnTVPlayer(
         // The shape as Fit draws it ([displayAspect]), so the chip and the picture never disagree.
         val shown = load.displayWidthPx > 0 && load.displayHeightPx > 0
         (if (shown) aspectLabel(load.displayWidthPx, load.displayHeightPx) else aspectLabel(w, h))?.let { base += it }
-        _videoRes.value?.let { base += it }
+        // glcn: an SD channel drawn at 4K by the enhancement says so beside what the channel sends ("576p → 4K").
+        _videoRes.value?.let { res ->
+            base += if (_sdState.value == true && _sdSurfaceSize.value != null) "$res → 4K" else res
+        }
         val knownFps = _videoFps.value
         val m = mpv
         // mpv stays alive (just stopped/surfaceless) during a handoff, so check exoActive, not m == null.
