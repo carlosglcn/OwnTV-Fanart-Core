@@ -7566,6 +7566,8 @@
 1	technical	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	v
 1	log	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	wrong package ${info.packageName}
 2	technical	core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt	x86_64
+1	preference-key	core/src/main/java/tv/own/owntv/core/update/UpdateRelaunch.kt	at
+1	preference-key	core/src/main/java/tv/own/owntv/core/update/UpdateRelaunch.kt	glcn_update_relaunch
 4	technical	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	\0
 1	protocol	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	"
 2	protocol	core/src/main/java/tv/own/owntv/core/util/CrashRecorder.kt	"main"

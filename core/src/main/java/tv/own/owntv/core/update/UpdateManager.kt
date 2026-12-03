@@ -301,6 +301,7 @@ class UpdateManager(
             }
             val intent = Intent(INSTALL_STATUS_ACTION).setPackage(context.packageName)
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            UpdateRelaunch.mark(context) // glcn: open the app again once the system has replaced it
             session.commit(PendingIntent.getBroadcast(context, 0, intent, flags).intentSender)
         }
         apk.delete() // the session owns its own copy now
