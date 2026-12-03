@@ -51,6 +51,8 @@ object SdPicture {
         val k = key(name) ?: return
         val changed = if (height in 1..MAX_HEIGHT) names.add(k) else if (height > MAX_HEIGHT) names.remove(k) else false
         if (!changed) return
+        val lines = height
+        LiveDiagnosticsLog.event(if (height <= MAX_HEIGHT) "SD picture: learned '$name' ($lines lines)" else "SD picture: '$name' is HD now ($lines lines)")
         synchronized(names) { while (names.size > KEEP) names.remove(names.first()) }
         val copy = synchronized(names) { names.toSet() }
         runCatching { app?.getSharedPreferences(PREFS, Context.MODE_PRIVATE)?.edit()?.putStringSet(KEY, copy)?.apply() }

@@ -5989,6 +5989,19 @@ class OwnTVPlayer(
                         "vo-configured=${getPropertyString("vo-configured")} vf=${getPropertyString("vf") ?: ""} " +
                         "gpu16=${DeviceMediaMap.gpuTakes16Bit} sd=${item.sdPicture} shaders=${getPropertyString("glsl-shaders") ?: ""}",
                 )
+                // glcn: a live channel not yet known as SD that turns out to be SD is reopened once on mpv's own picture
+                // chain; from then on it is known and opens there straight away (see SdPicture).
+                if (isLiveContent && !item.archiveThisItem && !item.sdPicture && h in 1..SdPicture.MAX_HEIGHT &&
+                    hwDecoding && !glUnsupported && !item.forceSoftwareThisLoad
+                ) {
+                    val name = currentMeta.value.title
+                    SdPicture.seen(name, h)
+                    val again = currentUrl
+                    if (again != null && SdPicture.applies(name)) {
+                        LiveDiagnosticsLog.event("SD picture: '$name' is $h lines — reopening it on mpv's own chain")
+                        scope.launch { if (gen == loadGeneration) reloadAfterRescue(again, rescueResumePosition()) }
+                    }
+                }
                 // Diagnostics for "video plays like a slideshow": is mpv dropping frames (timing),
                 // is the decoder dropping (too slow), or is the network cache underrunning?
                 android.util.Log.i(

@@ -8675,6 +8675,7 @@
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	OwnTV:mpv
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	OwnTVPlayer
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	PlayerBudget: $budget
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	SD picture: '$name' is $h lines — reopening it on mpv's own chain
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	SD picture: '${meta.title}' on mpv's own chain — deinterlace, deband, RAVU-Lite
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	STEREO
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	User-Agent
@@ -9242,6 +9243,8 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/ScreenOff.kt	ScreenOff
 1	log	player-core/src/main/java/tv/own/owntv/player/ScreenOff.kt	lockNow failed
 1	regex	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	(^|[^A-Za-z0-9])SD([^A-Za-z0-9]|$)
+1	log	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	SD picture: '$name' is HD now ($lines lines)
+1	log	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	SD picture: learned '$name' ($lines lines)
 1	preference-key	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	channels
 1	preference-key	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	glcn_sd_picture
 1	file-path	player-core/src/main/java/tv/own/owntv/player/SdPicture.kt	shaders/ravu-lite-r3.hook
