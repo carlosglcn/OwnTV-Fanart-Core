@@ -3,8 +3,16 @@ package tv.own.owntv.core.metadata
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** One credited actor: the name shown, plus the TMDB profile photo path (null when TMDB has no photo). */
-data class CastMember(val name: String, val profilePath: String? = null)
+/**
+ * One credited person: the name shown, plus the TMDB profile photo path (null when TMDB has no photo).
+ * glcn: [role] is null for an actor, [ROLE_DIRECTOR] for a film's director, [ROLE_CREATOR] for a series' creator.
+ */
+data class CastMember(val name: String, val profilePath: String? = null, val role: String? = null) {
+    companion object {
+        const val ROLE_DIRECTOR = "d"
+        const val ROLE_CREATOR = "c"
+    }
+}
 
 /**
  * Serialization for the cached `castJson` column.
@@ -27,8 +35,19 @@ object MetadataCast {
 
     private const val KEY_NAME = "n"
     private const val KEY_PROFILE = "p"
+    /** glcn: the person's role when not an actor (director, creator). */
+    private const val KEY_ROLE = "r"
+    /** glcn: marks a list written with directors and creators, so older ones are fetched again once. */
+    private const val KEY_VERSION = "v"
+    private const val VERSION = 2
 
-    fun parse(json: String?): List<CastMember> {
+    /** The actors only — every caller that shows a cast. Directors and creators: [crew]. */
+    fun parse(json: String?): List<CastMember> = all(json).filter { it.role == null }
+
+    /** glcn: the film's directors or the series' creators, from the same cached list. */
+    fun crew(json: String?): List<CastMember> = all(json).filter { it.role != null }
+
+    private fun all(json: String?): List<CastMember> {
         if (json.isNullOrBlank()) return emptyList()
         return runCatching {
             val arr = JSONArray(json)
@@ -39,7 +58,7 @@ object MetadataCast {
                 if (obj != null) {
                     val name = obj.optString(KEY_NAME).takeIf { it.isNotBlank() } ?: continue
                     val path = obj.optString(KEY_PROFILE).takeIf { it.isNotBlank() && it != "null" }
-                    out += CastMember(name, path)
+                    out += CastMember(name, path, obj.optString(KEY_ROLE).takeIf { it.isNotBlank() })
                 } else {
                     val name = arr.optString(i).takeIf { it.isNotBlank() } ?: continue
                     out += CastMember(name)
@@ -54,9 +73,11 @@ object MetadataCast {
             put(
                 JSONObject()
                     .put(KEY_NAME, member.name)
-                    .apply { member.profilePath?.let { put(KEY_PROFILE, it) } },
+                    .apply { member.profilePath?.let { put(KEY_PROFILE, it) } }
+                    .apply { member.role?.let { put(KEY_ROLE, it) } },
             )
         }
+        put(JSONObject().put(KEY_VERSION, VERSION))
     }.toString()
 
     /**
@@ -77,6 +98,18 @@ object MetadataCast {
             if (arr.length() == 0) return false
             // New format is an array of objects; old format an array of bare strings.
             arr.optJSONObject(0) == null
+        }.getOrDefault(false)
+    }
+
+    /**
+     * glcn: true for a cached list written before directors and creators were kept. Still shown as it is (its cast
+     * is fine); the repository just fetches that title again once, the next time it is asked for.
+     */
+    fun lacksCrew(json: String?): Boolean {
+        if (json.isNullOrBlank()) return false
+        return runCatching {
+            val arr = JSONArray(json)
+            arr.length() > 0 && (0 until arr.length()).none { arr.optJSONObject(it)?.optInt(KEY_VERSION, 0) == VERSION }
         }.getOrDefault(false)
     }
 

@@ -903,4 +903,6 @@
     <string name="glcn_src_logo_search">Buscar canal</string>
     <string name="glcn_src_logo_channels">De los canales de esta lista</string>
     <string name="glcn_src_logo_none">Esta lista no tiene logos de canales</string>
+    <string name="glcn_crew_directed">Dirección</string>
+    <string name="glcn_crew_created">Creación</string>
 </resources>

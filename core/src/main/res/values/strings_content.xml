@@ -1246,4 +1246,6 @@
     <string name="glcn_src_logo_search">Search channels</string>
     <string name="glcn_src_logo_channels">From this playlist\'s channels</string>
     <string name="glcn_src_logo_none">This playlist has no channel logos</string>
+    <string name="glcn_crew_directed">Directed by</string>
+    <string name="glcn_crew_created">Created by</string>
 </resources>

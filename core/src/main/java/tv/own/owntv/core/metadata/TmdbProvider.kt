@@ -364,7 +364,7 @@ class TmdbProvider(
         val genres = o.optJSONArray("genres")?.let { arr ->
             (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name")?.takeIf { n -> n.isNotBlank() } }
         }.orEmpty()
-        val cast = parseCast(o)
+        val cast = parseCast(o) + parseCreators(o)
         val imdb = o.optJSONObject("external_ids")?.optString("imdb_id")?.takeIf { it.isNotBlank() && it != "null" }
         return MovieDetails(
             tmdbId = id,
@@ -399,7 +399,7 @@ class TmdbProvider(
         val genres = o.optJSONArray("genres")?.let { arr ->
             (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name")?.takeIf { n -> n.isNotBlank() } }
         }.orEmpty()
-        val cast = parseCast(o)
+        val cast = parseCast(o) + parseDirectors(o)
         val imdb = o.optJSONObject("external_ids")?.optString("imdb_id")?.takeIf { it.isNotBlank() && it != "null" }
             ?: o.optString("imdb_id").takeIf { it.isNotBlank() && it != "null" }
         return MovieDetails(
@@ -485,6 +485,29 @@ class TmdbProvider(
         return out
     }
 
+    /** glcn: a film's directors (credits.crew, job "Director"), kept with the cast under their role. */
+    private fun parseDirectors(details: JSONObject): List<CastMember> {
+        val arr = details.optJSONObject("credits")?.optJSONArray("crew") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+            .filter { it.optString("job") == "Director" }
+            .mapNotNull { c ->
+                val name = c.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                CastMember(name, c.optString("profile_path").takeIf { it.isNotBlank() && it != "null" }, CastMember.ROLE_DIRECTOR)
+            }
+            .distinctBy { it.name }.take(CREW_LIMIT)
+    }
+
+    /** glcn: a series' creators (created_by), kept with the cast under their role. */
+    private fun parseCreators(details: JSONObject): List<CastMember> {
+        val arr = details.optJSONArray("created_by") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
+            .mapNotNull { c ->
+                val name = c.optString("name").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                CastMember(name, c.optString("profile_path").takeIf { it.isNotBlank() && it != "null" }, CastMember.ROLE_CREATOR)
+            }
+            .distinctBy { it.name }.take(CREW_LIMIT)
+    }
+
     private data class LogoCandidate(val path: String, val languageRank: Int, val votes: Double, val width: Int)
 
     /**
@@ -564,6 +587,7 @@ class TmdbProvider(
         /** Own tag so a spend trace can be filtered on its own: `adb logcat -s OwnTVSpend`. */
         private const val SPEND_TAG = "OwnTVSpend"
         private const val CAST_LIMIT = 15
+        private const val CREW_LIMIT = 3 // glcn
 
         /**
          * Seasons bundled into one `append_to_response`. TMDB's hard ceiling is 20 appended parts in

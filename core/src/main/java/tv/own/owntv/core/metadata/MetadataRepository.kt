@@ -79,7 +79,7 @@ class MetadataRepository(
      */
     private fun MetadataCacheEntity.isShowable(): Boolean = !MetadataCast.isLegacyFormat(castJson)
 
-    private fun MetadataCacheEntity.isUsable(): Boolean = isShowable() && !trailerWorthRechecking()
+    private fun MetadataCacheEntity.isUsable(): Boolean = isShowable() && !trailerWorthRechecking() && !MetadataCast.lacksCrew(castJson)
 
     /**
      * glcn: a title saved without a trailer is asked again — once, for the rows saved before trailers were
