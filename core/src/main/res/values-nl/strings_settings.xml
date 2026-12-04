@@ -1183,6 +1183,16 @@
     <string name="settings_data_saver">Databesparing</string>
     <string name="settings_data_saver_description">Niet streamen via mobiele data</string>
     <string name="settings_gesture_sensitivity">Gevoeligheid van gebaren</string>
+    <string name="settings_swipe_sideways_live">Naar links of rechts vegen in Live-tv</string>
+    <string name="settings_swipe_sideways_live_description">Terugspoelen in Terugkijken, of naar de vorige of volgende zender gaan</string>
+    <string name="settings_swipe_sideways_seek">Terug- en vooruitspoelen</string>
+    <string name="settings_swipe_sideways_channel">Vorige of volgende zender</string>
+    <string name="settings_swipe_down">Omlaag vegen</string>
+    <string name="settings_swipe_down_description">De speler verkleinen, of in Live-tv de zenderlijst openen</string>
+    <string name="settings_swipe_down_mini_player">Minispeler</string>
+    <string name="settings_swipe_down_channels">Zenderlijst</string>
+    <string name="settings_swipe_levels">Helderheid en volume met vegen</string>
+    <string name="settings_swipe_levels_description">Veeg langs de linkerrand voor helderheid en de rechterrand voor volume</string>
     <string name="settings_downloads_wifi_only">Alleen downloaden via wifi</string>
     <string name="settings_downloads_wifi_only_description">Wachten op wifi in plaats van mobiele data gebruiken</string>
     <string name="settings_mini_player_style_description">Hoe het spelen met je meegaat terwijl je rondkijkt</string>
@@ -1794,6 +1804,7 @@
     <string name="settings_skip_button_show">Overslaanknop</string>
     <string name="settings_line_skip_button_show">Hoe lang de knop zichtbaar blijft</string>
     <string name="settings_skip_button_start">Eerste 10 seconden</string>
+    <string name="settings_skip_button_start_30">Eerste 30 seconden</string>
     <string name="settings_skip_button_whole">Hele deel</string>
     <string name="settings_theintrodb_account">TheIntroDB-account</string>
     <string name="settings_line_theintrodb">Optionele sleutel voor meer opzoekingen</string>
