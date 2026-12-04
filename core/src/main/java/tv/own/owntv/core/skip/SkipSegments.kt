@@ -18,6 +18,12 @@ object SkipSegments {
     /** Shorter than this is a mis-timed submission, not a part anyone needs to skip. */
     const val MIN_LENGTH_MS = 3_000L
 
+    /**
+     * glcn: an intro shorter than this is a title card (a few letters, a logo), over before the button
+     * could be read and pressed — no button for it, and no automatic skip either.
+     */
+    const val MIN_INTRO_MS = 10_000L
+
     /** Credits ending this close to the end of the file run to the end: they are the end credits. */
     const val END_CREDITS_SLACK_MS = 10_000L
 
@@ -74,6 +80,7 @@ object SkipSegments {
             }
         }
         val others = listOf(SkipKind.RECAP, SkipKind.PREVIEW).flatMap { kind -> mergeOverlaps(clean.filter { it.kind == kind }) }
+        intros = intros.filter { it.endMs - it.startMs >= MIN_INTRO_MS }
         return (intros + credits + others).sortedBy { it.startMs }
     }
 

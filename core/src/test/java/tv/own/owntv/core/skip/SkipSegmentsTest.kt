@@ -82,4 +82,10 @@ class SkipSegmentsTest {
     fun `an unknown length gives nothing to act on`() {
         assertTrue(SkipSegments.normalize(SkipSegments.parse(gotS1E1), 0).isEmpty())
     }
+
+    @org.junit.Test
+    fun `glcn - an intro of a few seconds is a title card, not a part to skip`() {
+        val raw = listOf(RawSkipSegment(SkipKind.INTRO, 60_000, 66_000), RawSkipSegment(SkipKind.CREDITS, 2_900_000, null))
+        assertEquals(listOf(SkipSegment(SkipKind.CREDITS, 2_900_000, 3_000_000)), SkipSegments.normalize(raw, 3_000_000))
+    }
 }
