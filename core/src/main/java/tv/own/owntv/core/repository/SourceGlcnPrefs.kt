@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
  *   works. The screen tells it in plain words ([tv.own.owntv.core.util.classifySyncFailure]).
  * - **Expiry**: the subscription's end (ms), as last read from the provider, for the warning before it ends.
  * - **Mark**: the user's own colour (a palette index) and tag text for the playlist's mark, if any.
+ * - **Logo**: a picture the user chose for the playlist (one of its channels' logos, or an address), if any.
  *
  * [version] moves on every change, so screens can re-read.
  */
@@ -94,6 +95,17 @@ object SourceGlcnPrefs {
         bump()
     }
 
+    // ---- Logo
+
+    fun logo(id: Long): String? = prefs()?.getString("$id$LOGO", null)?.takeIf { it.isNotBlank() }
+
+    fun setLogo(id: Long, url: String?) {
+        val e = prefs()?.edit() ?: return
+        if (url.isNullOrBlank()) e.remove("$id$LOGO") else e.putString("$id$LOGO", url.trim())
+        e.apply()
+        bump()
+    }
+
     private const val KEY_DISABLED = "disabled"
     private const val ERR = ".err"
     private const val ERR_AT = ".errAt"
@@ -101,4 +113,5 @@ object SourceGlcnPrefs {
     private const val WARNED = ".warned"
     private const val COLOUR = ".colour"
     private const val TEXT = ".text"
+    private const val LOGO = ".logo"
 }

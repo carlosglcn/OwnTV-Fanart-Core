@@ -895,4 +895,12 @@
     <string name="glcn_sd_toggle_tool">Mejora SD</string>
     <string name="glcn_sd_clean_up">limpieza</string>
     <string name="glcn_sd_sharpen">nitidez</string>
+    <string name="glcn_src_logo">Logo</string>
+    <string name="glcn_src_logo_line">La imagen que identifica esta lista</string>
+    <string name="glcn_src_logo_auto">Automático</string>
+    <string name="glcn_src_logo_auto_line">La inicial, o el logo del servicio si el nombre lo dice (Emby, Jellyfin, Plex)</string>
+    <string name="glcn_src_logo_address">Dirección de una imagen</string>
+    <string name="glcn_src_logo_search">Buscar canal</string>
+    <string name="glcn_src_logo_channels">De los canales de esta lista</string>
+    <string name="glcn_src_logo_none">Esta lista no tiene logos de canales</string>
 </resources>

@@ -1238,4 +1238,12 @@
     <string name="glcn_sd_toggle_tool">SD enhancement</string>
     <string name="glcn_sd_clean_up">clean-up</string>
     <string name="glcn_sd_sharpen">sharpening</string>
+    <string name="glcn_src_logo">Logo</string>
+    <string name="glcn_src_logo_line">The picture that marks this playlist</string>
+    <string name="glcn_src_logo_auto">Automatic</string>
+    <string name="glcn_src_logo_auto_line">Its initial, or the service\'s logo when the name says it (Emby, Jellyfin, Plex)</string>
+    <string name="glcn_src_logo_address">Image address</string>
+    <string name="glcn_src_logo_search">Search channels</string>
+    <string name="glcn_src_logo_channels">From this playlist\'s channels</string>
+    <string name="glcn_src_logo_none">This playlist has no channel logos</string>
 </resources>

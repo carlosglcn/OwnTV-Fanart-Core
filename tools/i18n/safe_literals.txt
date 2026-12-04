@@ -1121,6 +1121,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	DELETE FROM channels WHERE sourceId = :sourceId AND remoteId IN (:remoteIds)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	DELETE FROM channels WHERE sourceId = :sourceId AND remoteId IS NULL
 2	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	FROM channels c
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	GROUP BY logoUrl ORDER BY name COLLATE NOCASE LIMIT :limit
 4	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE'
 4	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	INNER JOIN watch_history h ON h.itemId = c.id AND h.mediaType = 'LIVE'
 2	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	LEFT JOIN categories cat ON c.categoryId = cat.id
@@ -1173,6 +1174,7 @@
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != ''
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT DISTINCT LOWER(TRIM(epgChannelId)) FROM channels WHERE epgChannelId IS NOT NULL AND epgChannelId != '' AND (categoryId IS NULL OR categoryId NOT IN (:hiddenCategoryIds))
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT DISTINCT epgChannelId FROM epg_programmes WHERE sourceId IN (:sourceIds)
+1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT MIN(name) AS name, logoUrl FROM channels WHERE sourceId = :sourceId AND logoUrl IS NOT NULL AND logoUrl != ''
 6	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT c.* FROM channels c
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT c.* FROM channels c INNER JOIN favorites f ON f.itemId = c.id AND f.mediaType = 'LIVE'
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/ChannelDao.kt	SELECT c.* FROM channels c INNER JOIN slots sl ON sl.id = c.id ORDER BY sl.slot, sl.grp, sl.tie
@@ -3956,6 +3958,7 @@
 5	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	$id$ERR
 3	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	$id$ERR_AT
 4	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	$id$EXP
+3	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	$id$LOGO
 3	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	$id$TEXT
 2	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	$id$WARNED
 1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	,
@@ -3963,6 +3966,7 @@
 1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	.err
 1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	.errAt
 1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	.exp
+1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	.logo
 1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	.text
 1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	.warned
 1	preference-key	core/src/main/java/tv/own/owntv/core/repository/SourceGlcnPrefs.kt	disabled

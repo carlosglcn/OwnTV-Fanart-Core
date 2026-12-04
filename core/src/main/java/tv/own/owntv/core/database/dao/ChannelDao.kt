@@ -237,6 +237,13 @@ interface ChannelDao {
     @Query("SELECT id, remoteId, sortOrder, number FROM channels WHERE sourceId = :sourceId ORDER BY sortOrder ASC, id ASC")
     suspend fun numbersForSource(sourceId: Long): List<ChannelNumberProjection>
 
+    /** glcn: one channel per distinct logo in a playlist, by name — the choices for the playlist's own logo. */
+    @Query(
+        "SELECT MIN(name) AS name, logoUrl FROM channels WHERE sourceId = :sourceId AND logoUrl IS NOT NULL AND logoUrl != '' " +
+            "GROUP BY logoUrl ORDER BY name COLLATE NOCASE LIMIT :limit",
+    )
+    suspend fun logosForSource(sourceId: Long, limit: Int): List<tv.own.owntv.core.database.entity.ChannelLogoProjection>
+
     /** Sets only the number, for the same reason [setSortOrder] sets only the position. */
     @Query("UPDATE channels SET number = :number WHERE id = :id")
     suspend fun setNumber(id: Long, number: Int?)

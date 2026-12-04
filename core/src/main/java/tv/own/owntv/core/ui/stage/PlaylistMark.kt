@@ -6,7 +6,12 @@ import java.util.Locale
  * The short outlined mark that says which playlist a row comes from ("GOLD"), and its colour as an
  * ARGB long (core has no Compose `Color`; each app wraps it once). Shared by the TV and the phone.
  */
-data class PlaylistMark(val text: String, val argb: Long) {
+data class PlaylistMark(
+    val text: String,
+    val argb: Long,
+    /** glcn: the picture the user chose for the playlist, shown in place of the text when set. */
+    val logoUrl: String? = null,
+) {
     companion object {
         /**
          * The first four letters of the playlist's name, upper-case, after dropping a
@@ -26,7 +31,7 @@ data class PlaylistMark(val text: String, val argb: Long) {
         fun forSource(id: Long, name: String, index: Int): PlaylistMark {
             val prefs = tv.own.owntv.core.repository.SourceGlcnPrefs
             val colour = prefs.markColour(id)?.let { Palette[Math.floorMod(it, Palette.size)] } ?: Palette[Math.floorMod(index, Palette.size)]
-            return PlaylistMark(prefs.markText(id)?.take(MAX_TEXT)?.uppercase(Locale.ROOT) ?: textOf(name), colour)
+            return PlaylistMark(prefs.markText(id)?.take(MAX_TEXT)?.uppercase(Locale.ROOT) ?: textOf(name), colour, prefs.logo(id))
         }
 
         /** glcn: the colours a mark can take, for choosing one. */
