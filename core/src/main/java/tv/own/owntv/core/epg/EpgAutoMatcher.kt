@@ -72,6 +72,9 @@ class EpgAutoMatcher(
          * becomes "La 1"). Anything less waits for the user's own Auto-match, with its review.
          */
         strict: Boolean = false,
+        /** glcn: channels of these categories (DB ids) are left out — the ones the user hid. A worldwide list cut
+         *  down to one country otherwise had tens of thousands of hidden channels scored against the whole guide. */
+        skipCategoryIds: Set<Long> = emptySet(),
     ): AutoMatchOutcome {
         val startedAt = SystemClock.elapsedRealtime()
         val candidates = guideCandidates.all()
@@ -89,7 +92,9 @@ class EpgAutoMatcher(
             val prepared = prepareWithProgrammesFirst(candidates)
             // Narrow before scoring: the scan is channels × candidates, which is millions of
             // comparisons on a full lineup and minutes of spinner on TV silicon if it runs unfiltered.
-            val unmatched = channels.filter { needsMatch(it, cust, idsWithProgrammes) && (!strict || it.epgChannelId.isNullOrBlank()) }
+            val unmatched = channels.filter {
+                it.categoryId !in skipCategoryIds && needsMatch(it, cust, idsWithProgrammes) && (!strict || it.epgChannelId.isNullOrBlank())
+            }
             val best = EpgMatcher.bestEpgMatchBulk(unmatched.map { it.matchName }, prepared)
 
             val applied = mutableListOf<Pair<String, String>>()
