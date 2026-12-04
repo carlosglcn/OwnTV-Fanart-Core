@@ -2814,12 +2814,12 @@
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	miramax
 3	url	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	movie
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	movie details id=$tmdbId
-12	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	name
+3	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	name
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	netflix
 1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	network id=$networkId
 2	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	networks
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	new line
-24	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	null
+4	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	null
 1	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	official
 2	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	original_language
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	original_name
